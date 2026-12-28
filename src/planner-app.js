@@ -206,7 +206,7 @@ function reclassify(node, kind, verified = false) {
 }
 
 function renderDetection() {
-  const { status, doors, windows } = state.detection;
+  const { status, doors, windows, enhanced } = state.detection;
   const detect = byId('detect');
   detect.hidden = status !== 'idle' && status !== 'failed';
   detect.disabled = state.busy;
@@ -217,7 +217,7 @@ function renderDetection() {
       'No additional symbols suggested. You can mark doors and windows by hand.',
     failed: 'Detection could not finish. You can retry or mark symbols by hand.',
   };
-  const message = messages[status] || '';
+  const message = `${messages[status] || ''}${status === 'complete' && enhanced ? ' Hand-drawn enhancement applied.' : ''}`;
   if (byId('detection-message').textContent !== message) byId('detection-message').textContent = message;
 }
 
@@ -235,7 +235,8 @@ async function detectOpenings() {
   state.detection = { status: 'running' };
   renderDetection();
   try {
-    const suggestions = await openingDetector.scan(raster, () => state.project === project);
+    const mode = byId('scan-mode').value;
+    const { suggestions, enhanced } = await openingDetector.scan(raster, () => state.project === project, mode);
     if (state.project !== project) return;
     const count = { door: 0, window: 0 };
     for (const suggestion of suggestions) {
@@ -251,7 +252,7 @@ async function detectOpenings() {
       node.bounds = bounds;
       count[kind]++;
     }
-    state.detection = { status: 'complete', doors: count.door, windows: count.window };
+    state.detection = { status: 'complete', doors: count.door, windows: count.window, enhanced };
     render(true);
   } catch (error) {
     if (state.project !== project) return;
@@ -583,7 +584,7 @@ async function renderPdf(file) {
 
 function setBusy(busy) {
   state.busy = busy;
-  for (const id of ['upload', 'load-project', 'load-sample']) byId(id).disabled = busy;
+  for (const id of ['upload', 'load-project', 'load-sample', 'scan-mode']) byId(id).disabled = busy;
   renderDetection();
 }
 

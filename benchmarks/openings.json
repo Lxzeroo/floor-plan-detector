@@ -1,0 +1,32 @@
+{
+  "match_radius_diagonal_fraction": 0.015,
+  "plans": [
+    {
+      "id": "mall-cad",
+      "group": "digital",
+      "path": "demo/sample-mall-blueprint.png",
+      "door": [[76, 320], [974, 320], [170, 234], [470, 234], [747, 234], [884, 234], [195, 402], [470, 402], [736, 402], [890, 402]],
+      "window": [[175, 66], [422, 66], [692.5, 66], [890, 66], [185, 554], [485.5, 554], [734.5, 554], [891.5, 554]]
+    },
+    {
+      "id": "grid-paper-photo",
+      "group": "published sketches",
+      "path": "benchmarks/inputs/grid-paper-photo.jpg",
+      "original_size": [1448, 1086],
+      "door": [[605, 896], [902, 809]],
+      "window": [[550, 231], [1018, 229]],
+      "source": "https://huggingface.co/datasets/hfrun/floorplan-sketch-to-dxf-samples",
+      "credit": "02_hand_drawn_sketch_photo from Floor Plan, Sketch & Blueprint to Layered CAD (DXF) Samples by hfrun / PixCAD. CC BY 4.0. Resized and re-encoded for this benchmark."
+    },
+    {
+      "id": "met-bungalow",
+      "group": "published sketches",
+      "path": "benchmarks/inputs/met-bungalow.jpg",
+      "original_size": [3531, 2375],
+      "door": [[854, 1090], [1703, 1090], [1924, 1090], [706, 1177], [2610, 660], [2680, 752], [1502, 1252], [1321, 1505], [1677, 1502], [1504, 1755], [2344, 1168], [2272, 1430], [2454, 1426], [2510, 1366]],
+      "window": [[814, 593], [1209, 590], [1577, 589], [2080, 584], [2398, 511], [2466, 511], [2545, 511], [711, 834], [709, 1368], [2763, 966], [2764, 1154], [2767, 1363], [1020, 1757], [1400, 1754], [1606, 1754], [1944, 1754], [2279, 1750], [2580, 1751]],
+      "source": "https://commons.wikimedia.org/wiki/File:Bungalow_drawing_--_Floor_Plan_MET_DP804276.jpg",
+      "credit": "Bungalow drawing — Floor Plan by Ernest Geldart. The Metropolitan Museum of Art, accession 60.724.63, CC0. Resized and re-encoded for this benchmark."
+    }
+  ]
+}

@@ -150,7 +150,7 @@ const openingDetector = (() => {
     return a.kind === b.kind && Math.hypot(dx, dy) < Math.max(4, 0.7 * minor);
   }
 
-  async function scan(image, isActive) {
+  async function scanRaster(image, isActive) {
     const { ort, session } = await load();
     const regions = [{ x: 0, y: 0, width: image.width, height: image.height }];
     if (Math.max(image.width, image.height) >= 850 && Math.min(image.width, image.height) >= 300) {
@@ -162,7 +162,7 @@ const openingDetector = (() => {
     }
 
     const hits = [];
-    for (const region of regions) {
+    for (const [viewIndex, region] of regions.entries()) {
       await new Promise(resolve => setTimeout(resolve, 16));
       if (!isActive()) return [];
       const view = preprocess(image, region);
@@ -170,7 +170,7 @@ const openingDetector = (() => {
       const result = await session.run({ [session.inputNames[0]]: input });
       const output = result[session.outputNames[0]];
       try {
-        hits.push(...components(output, view, region, image));
+        hits.push(...components(output, view, region, image).map(hit => ({ ...hit, viewIndex })));
       } finally {
         input.dispose();
         output.dispose();
@@ -179,14 +179,50 @@ const openingDetector = (() => {
     const retained = [];
     hits.sort((a, b) => b.confidence - a.confidence);
     for (const hit of hits) {
-      if (retained.some(prior => duplicates(hit, prior))) continue;
-      retained.push(hit);
+      const prior = retained.find(item => duplicates(hit, item));
+      if (!prior) retained.push({ ...hit, views: new Set([hit.viewIndex]) });
+      else if (prior.kind === hit.kind) prior.views.add(hit.viewIndex);
     }
-    return retained.map(({ kind, bounds }) => ({
-      kind, bounds,
+    return retained.map(({ kind, bounds, confidence, views }) => ({
+      kind, bounds, confidence, support: views.size, whole: views.has(0),
       x: (bounds[0] + bounds[2]) / 2,
       y: (bounds[1] + bounds[3]) / 2,
     }));
+  }
+
+  async function scan(image, isActive, mode = 'auto') {
+    const enhanced = mode === 'sketch' || (mode === 'auto' && sketchImage.looksPhotographed(image));
+    if (!enhanced) return { enhanced: false, suggestions: await scanRaster(image, isActive) };
+
+    const { canvas, sourcePoint, digital, deskewed } = sketchImage.prepare(image);
+    const toOriginal = items => items.map(item => sketchImage.toOriginal(item, sourcePoint, image)).filter(Boolean);
+    let candidates = await scanRaster(digital, isActive);
+    if (deskewed) candidates = toOriginal(candidates);
+    if (!isActive()) return { enhanced, suggestions: [] };
+
+    const spans = item => [item.bounds[2] - item.bounds[0], item.bounds[3] - item.bounds[1]];
+    const aspect = item => Math.max(...spans(item)) / Math.max(1, Math.min(...spans(item)));
+    const isWindow = item => item.kind === 'window' && item.confidence >= .72 && aspect(item) >= 1.5;
+    let windows = candidates.filter(isWindow);
+    if (!windows.length) windows = toOriginal((await scanRaster(canvas, isActive)).filter(isWindow));
+    if (!isActive()) return { enhanced, suggestions: [] };
+
+    // Hand sketches contain fixtures and notes that can look like openings.
+    // Keep doors supported across scales, or by a distinct curved swing and wall gap.
+    const likelyDoors = candidates.filter(item => item.kind === 'door' && item.confidence >= .72 && aspect(item) >= 2);
+    const doors = likelyDoors.filter(item => item.support >= 3);
+    const diagonal = Math.hypot(image.width, image.height);
+    const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+    for (const candidate of toOriginal(sketchImage.findSwingDoors(canvas))) {
+      const largeSwing = candidate.score >= 35 && Math.max(...spans(candidate)) >= diagonal * .04;
+      const corroborated = likelyDoors.some(item =>
+        item.confidence >= .77 && item.support >= 2 && distance(item, candidate) < diagonal * .01);
+      if (!(largeSwing || corroborated)) continue;
+      if (doors.some(item => distance(item, candidate) < diagonal * .014 || duplicates(item, candidate))) continue;
+      if (windows.some(item => duplicates(item, candidate))) continue;
+      doors.push(candidate);
+    }
+    return { enhanced, suggestions: [...doors, ...windows] };
   }
 
   return { scan };

@@ -91,7 +91,7 @@ def embed_ml():
 def build():
     html = read('planner.html')
     scripts = '\n\n'.join(read(name) for name in (
-        'planner-core.js', 'planner-drawing.js', 'planner-pdf.js', 'planner-ml.js', 'planner-app.js',
+        'planner-core.js', 'planner-drawing.js', 'planner-pdf.js', 'planner-sketch.js', 'planner-ml.js', 'planner-app.js',
     ))
     html = html.replace('/* EMBED_STYLES */', read('planner.css'))
     html = html.replace('/* EMBED_SCRIPTS */', scripts)

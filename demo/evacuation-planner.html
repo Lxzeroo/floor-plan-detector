@@ -28,10 +28,10 @@
 
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--page); color: var(--ink); font-size: 14px; line-height: 1.45; }
-button, input { font: inherit; }
+button, input, select { font: inherit; }
 button { cursor: pointer; }
 button:disabled { opacity: .47; cursor: default; }
-button:focus-visible, input:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
 [hidden] { display: none !important; }
 
 .topbar { min-height: 64px; padding: 12px clamp(18px, 4vw, 64px); border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 16px; background: var(--paper); }
@@ -56,6 +56,8 @@ main { max-width: 1616px; margin: auto; padding: 27px clamp(16px, 4vw, 64px) 32p
 h1 { font-family: Georgia, 'Times New Roman', serif; font-size: clamp(29px, 3.9vw, 52px); font-weight: 400; line-height: 1.04; letter-spacing: -.048em; margin: 6px 0 5px; overflow-wrap: anywhere; }
 .intro p { margin: 0; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
 .intro-actions { justify-content: flex-end; flex: 0 0 auto; }
+.scan-mode { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; }
+.scan-mode select { border: 1px solid var(--line); border-radius: 5px; background: var(--paper); color: var(--ink); padding: 7px 6px; max-width: 158px; }
 .upload-icon { margin-right: 3px; color: var(--green); }
 .notice { background: var(--green-bg); padding: 9px 13px; margin: -6px 0 14px; border-radius: 5px; color: var(--green); overflow-wrap: anywhere; }
 .notice.error { color: var(--red); background: var(--red-bg); }
@@ -227,6 +229,13 @@ dialog p { margin: 6px 0 14px; color: var(--muted); }
           <p id="floor-source">Fictional training layout</p>
         </div>
         <div class="intro-actions">
+          <label class="scan-mode" for="scan-mode">Scan mode
+            <select id="scan-mode">
+              <option value="auto">Auto</option>
+              <option value="sketch">Hand-drawn / photo</option>
+              <option value="original">Digital drawing</option>
+            </select>
+          </label>
           <button id="load-sample" class="quiet" type="button">Load sample</button>
           <button id="upload" class="button" type="button"><span aria-hidden="true" class="upload-icon">↑</span> Upload plan</button>
         </div>
@@ -7663,6 +7672,305 @@ async function loadEmbeddedPdf() {
 }
 
 
+const sketchImage = (() => {
+  const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+  const luminance = (r, g, b) => Math.round(.2126 * r + .7152 * g + .0722 * b);
+
+  function rasterize(image, maxSide) {
+    const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(image.width * scale));
+    canvas.height = Math.max(1, Math.round(image.height * scale));
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+    return canvas;
+  }
+
+  function paperSamples(data, width, height, columns, rows) {
+    const levels = new Uint8Array(columns * rows);
+    const histogram = new Uint16Array(256);
+    for (let row = 0; row < rows; row++) {
+      for (let col = 0; col < columns; col++) {
+        histogram.fill(0);
+        const left = Math.floor(col * width / columns);
+        const top = Math.floor(row * height / rows);
+        const right = Math.max(left + 1, Math.floor((col + 1) * width / columns));
+        const bottom = Math.max(top + 1, Math.floor((row + 1) * height / rows));
+        const step = Math.max(1, Math.floor(Math.min(right - left, bottom - top) / 16));
+        let count = 0;
+        for (let y = top; y < bottom; y += step) {
+          for (let x = left; x < right; x += step) {
+            histogram[data[y * width + x]]++;
+            count++;
+          }
+        }
+        const threshold = Math.ceil(count * .86);
+        let sum = 0;
+        for (let value = 0; value <= 255; value++) {
+          sum += histogram[value];
+          if (sum < threshold) continue;
+          levels[row * columns + col] = value;
+          break;
+        }
+      }
+    }
+    return levels;
+  }
+
+  function grayscale(pixels) {
+    const data = new Uint8Array(pixels.length / 4);
+    for (let i = 0; i < data.length; i++) data[i] = luminance(pixels[4 * i], pixels[4 * i + 1], pixels[4 * i + 2]);
+    return data;
+  }
+
+  function looksPhotographed(image) {
+    const preview = rasterize(image, 192);
+    const { width, height } = preview;
+    const { data } = preview.getContext('2d').getImageData(0, 0, width, height);
+    const gray = grayscale(data);
+    const levels = paperSamples(gray, width, height, 8, 8).sort();
+    let tinted = 0;
+    for (let i = 0; i < gray.length; i++) {
+      const [r, g, b] = [data[4 * i], data[4 * i + 1], data[4 * i + 2]];
+      if (gray[i] > 170 && Math.max(r, g, b) - Math.min(r, g, b) > 25) tinted++;
+    }
+    return levels[32] < 237 || (levels[52] - levels[12] > 20 && levels[12] < 227) || tinted / gray.length > .24;
+  }
+
+  function normalize(canvas) {
+    const { width, height } = canvas;
+    const ctx = canvas.getContext('2d');
+    const pixels = ctx.getImageData(0, 0, width, height);
+    const gray = grayscale(pixels.data);
+    const columns = Math.ceil(width / 70);
+    const rows = Math.ceil(height / 70);
+    const paper = paperSamples(gray, width, height, columns, rows);
+    const tileX = new Uint16Array(width);
+    const fractionX = new Float32Array(width);
+    for (let x = 0; x < width; x++) {
+      const gx = clamp((x + .5) * columns / width - .5, 0, columns - 1);
+      tileX[x] = Math.floor(gx);
+      fractionX[x] = gx - tileX[x];
+    }
+    for (let y = 0; y < height; y++) {
+      const gy = clamp((y + .5) * rows / height - .5, 0, rows - 1);
+      const row = Math.floor(gy);
+      const upper = row * columns;
+      const lower = Math.min(row + 1, rows - 1) * columns;
+      const dy = gy - row;
+      for (let x = 0; x < width; x++) {
+        const column = tileX[x];
+        const next = Math.min(column + 1, columns - 1);
+        const dx = fractionX[x];
+        const a = paper[upper + column] * (1 - dx) + paper[upper + next] * dx;
+        const b = paper[lower + column] * (1 - dx) + paper[lower + next] * dx;
+        const background = a * (1 - dy) + b * dy;
+        const i = y * width + x;
+        const ink = Math.max(0, background - gray[i] - 7);
+        const level = Math.round(255 * Math.exp(-ink / 44));
+        pixels.data.fill(level, 4 * i, 4 * i + 3);
+      }
+    }
+    ctx.putImageData(pixels, 0, 0);
+  }
+
+  function estimateTilt(image) {
+    const preview = rasterize(image, 320);
+    const { width, height } = preview;
+    const pixels = preview.getContext('2d').getImageData(0, 0, width, height).data;
+    const points = [];
+    for (let y = 5; y < height - 5; y++) {
+      for (let x = 5; x < width - 5; x++) {
+        if (pixels[(y * width + x) * 4] < 95) points.push([x - width / 2, y - height / 2]);
+      }
+    }
+    if (points.length < 85) return 0;
+    const offset = Math.ceil(Math.hypot(width, height));
+    const horizontal = new Uint16Array(2 * offset + 1);
+    const vertical = new Uint16Array(horizontal.length);
+    function score(degrees) {
+      const theta = degrees * Math.PI / 180;
+      const sin = Math.sin(theta);
+      const cos = Math.cos(theta);
+      horizontal.fill(0);
+      vertical.fill(0);
+      for (const [x, y] of points) {
+        horizontal[offset + Math.round(y * cos - x * sin)]++;
+        vertical[offset + Math.round(x * cos + y * sin)]++;
+      }
+      let energy = 0;
+      for (let i = 0; i < horizontal.length; i++) energy += horizontal[i] ** 2 + vertical[i] ** 2;
+      return energy;
+    }
+
+    const initial = score(0);
+    let best = { angle: 0, score: initial };
+    for (let angle = -12; angle <= 12; angle++) {
+      const value = score(angle);
+      if (value > best.score) best = { angle, score: value };
+    }
+    if (best.score < initial * 1.12) return 0;
+    const coarse = best.angle;
+    for (const angle of [coarse - .5, coarse + .5]) {
+      const value = score(angle);
+      if (value > best.score) best = { angle, score: value };
+    }
+    return best.angle * Math.PI / 180;
+  }
+
+  function prepare(image) {
+    const normalized = rasterize(image, 1800);
+    normalize(normalized);
+    const { width, height } = normalized;
+    const theta = estimateTilt(normalized);
+    const cos = Math.cos(theta);
+    const sin = Math.sin(theta);
+    function rotated(source) {
+      if (!theta) return source;
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.ceil(width * cos + height * Math.abs(sin));
+      canvas.height = Math.ceil(height * cos + width * Math.abs(sin));
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.translate(canvas.width / 2, canvas.height / 2);
+      ctx.rotate(-theta);
+      ctx.drawImage(source, -width / 2, -height / 2, width, height);
+      return canvas;
+    }
+    const canvas = rotated(normalized);
+
+    function sourcePoint(x, y) {
+      const dx = x - canvas.width / 2;
+      const dy = y - canvas.height / 2;
+      return [
+        (dx * cos - dy * sin + width / 2) * image.width / width,
+        (dx * sin + dy * cos + height / 2) * image.height / height,
+      ];
+    }
+    return { canvas, sourcePoint, digital: rotated(image), deskewed: theta !== 0 };
+  }
+
+  function findSwingDoors(image) {
+    const preview = rasterize(image, 640);
+    const { width, height } = preview;
+    const data = preview.getContext('2d').getImageData(0, 0, width, height).data;
+    const ink = new Uint8Array(width * height);
+    const near = new Uint8Array(width * height);
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        if (data[(y * width + x) * 4] > 130) continue;
+        ink[y * width + x] = 1;
+        for (let row = Math.max(y - 2, 0); row <= Math.min(y + 2, height - 1); row++) {
+          near.fill(1, row * width + Math.max(0, x - 2), row * width + Math.min(width, x + 3));
+        }
+      }
+    }
+    const hits = [];
+    const radiusLimit = Math.min(106, Math.min(width, height) * .21);
+    for (let radius = 13; radius <= radiusLimit; radius += Math.max(2, Math.round(radius * .085))) {
+      for (const [ux, uy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
+        for (const sign of [-1, 1]) {
+          const vx = -uy * sign;
+          const vy = ux * sign;
+          const offset = (u, v) => [Math.round(radius * (u * ux + v * vx)), Math.round(radius * (u * uy + v * vy))];
+          const wallBefore = [-.12, -.25, -.38, -.52, -.66].map(u => offset(u, 0));
+          const wallAfter = [1.12, 1.25, 1.38, 1.52, 1.66].map(u => offset(u, 0));
+          const gap = [.3, .48, .65, .82].map(u => offset(u, 0));
+          const arc = [];
+          const arcInterior = [];
+          const arcExterior = [];
+          const separation = Math.max(4, radius * .12) / radius;
+          for (let angle = 10; angle <= 80; angle += 10) {
+            const theta = angle * Math.PI / 180;
+            const u = Math.cos(theta);
+            const v = Math.sin(theta);
+            arc.push(offset(u, v));
+            arcInterior.push(offset(u * (1 - separation), v * (1 - separation)));
+            arcExterior.push(offset(u * (1 + separation), v * (1 + separation)));
+          }
+          const leaves = [35, 45, 60, 75, 90].map(angle => {
+            const theta = angle * Math.PI / 180;
+            return [.28, .46, .65, .83].map(step => offset(step * Math.cos(theta), step * Math.sin(theta)));
+          });
+
+          function count(x, y, offsets, mask = near) {
+            let total = 0;
+            for (const [dx, dy] of offsets) {
+              const px = x + dx;
+              const py = y + dy;
+              if (px >= 0 && py >= 0 && px < width && py < height) total += mask[py * width + px];
+            }
+            return total;
+          }
+
+          for (let y = 4; y < height - 4; y += 2) {
+            for (let x = 4; x < width - 4; x += 2) {
+              if (!near[y * width + x]) continue;
+              const before = count(x, y, wallBefore);
+              if (before < 4) continue;
+              const after = count(x, y, wallAfter);
+              if (after < 4) continue;
+              const closed = count(x, y, gap, ink);
+              if (closed > 2) continue;
+              const curve = count(x, y, arc);
+              if (curve < 7) continue;
+              const adjacentInk = count(x, y, arcInterior, ink) + count(x, y, arcExterior, ink);
+              if (adjacentInk > 3) continue;
+              const arcInk = count(x, y, arc, ink);
+              if (arcInk < 3) continue;
+              let leaf = 0;
+              for (const samples of leaves) leaf = Math.max(leaf, count(x, y, samples));
+              const score = 2 * curve + arcInk + leaf + before + after - closed - adjacentInk;
+              if (leaf < 3 || score < 34) continue;
+              hits.push({ x: x + ux * radius / 2, y: y + uy * radius / 2, radius, horizontal: ux !== 0, score });
+            }
+          }
+        }
+      }
+    }
+
+    const retained = [];
+    hits.sort((a, b) => b.score - a.score || b.radius - a.radius);
+    for (const hit of hits) {
+      if (retained.some(prior => Math.hypot(prior.x - hit.x, prior.y - hit.y) < Math.max(5, Math.min(prior.radius, hit.radius) * .42))) continue;
+      retained.push(hit);
+    }
+    const scaleX = image.width / width;
+    const scaleY = image.height / height;
+    return retained.map(hit => {
+      const { x, y, radius, horizontal } = hit;
+      const halfWidth = horizontal ? radius / 2 : Math.max(2, radius * .1);
+      const halfHeight = horizontal ? Math.max(2, radius * .1) : radius / 2;
+      return {
+        kind: 'door', x: x * scaleX, y: y * scaleY, score: hit.score,
+        bounds: [Math.max(0, x - halfWidth) * scaleX, Math.max(0, y - halfHeight) * scaleY,
+          Math.min(width, x + halfWidth) * scaleX, Math.min(height, y + halfHeight) * scaleY],
+      };
+    });
+  }
+
+  function toOriginal(suggestion, sourcePoint, image) {
+    const [left, top, right, bottom] = suggestion.bounds;
+    const [x, y] = sourcePoint(suggestion.x, suggestion.y);
+    if (x < 0 || y < 0 || x > image.width || y > image.height) return null;
+    const corners = [[left, top], [left, bottom], [right, top], [right, bottom]].map(([u, v]) => sourcePoint(u, v));
+    const xs = corners.map(point => point[0]);
+    const ys = corners.map(point => point[1]);
+    const bounds = [
+      clamp(Math.min(...xs), 0, image.width), clamp(Math.min(...ys), 0, image.height),
+      clamp(Math.max(...xs), 0, image.width), clamp(Math.max(...ys), 0, image.height),
+    ];
+    return { ...suggestion, x, y, bounds };
+  }
+
+  return { looksPhotographed, prepare, findSwingDoors, toOriginal };
+})();
+
+
 const openingDetector = (() => {
   const inputSize = 512;
   const classes = ['door', 'window'];
@@ -7815,7 +8123,7 @@ const openingDetector = (() => {
     return a.kind === b.kind && Math.hypot(dx, dy) < Math.max(4, 0.7 * minor);
   }
 
-  async function scan(image, isActive) {
+  async function scanRaster(image, isActive) {
     const { ort, session } = await load();
     const regions = [{ x: 0, y: 0, width: image.width, height: image.height }];
     if (Math.max(image.width, image.height) >= 850 && Math.min(image.width, image.height) >= 300) {
@@ -7827,7 +8135,7 @@ const openingDetector = (() => {
     }
 
     const hits = [];
-    for (const region of regions) {
+    for (const [viewIndex, region] of regions.entries()) {
       await new Promise(resolve => setTimeout(resolve, 16));
       if (!isActive()) return [];
       const view = preprocess(image, region);
@@ -7835,7 +8143,7 @@ const openingDetector = (() => {
       const result = await session.run({ [session.inputNames[0]]: input });
       const output = result[session.outputNames[0]];
       try {
-        hits.push(...components(output, view, region, image));
+        hits.push(...components(output, view, region, image).map(hit => ({ ...hit, viewIndex })));
       } finally {
         input.dispose();
         output.dispose();
@@ -7844,14 +8152,50 @@ const openingDetector = (() => {
     const retained = [];
     hits.sort((a, b) => b.confidence - a.confidence);
     for (const hit of hits) {
-      if (retained.some(prior => duplicates(hit, prior))) continue;
-      retained.push(hit);
+      const prior = retained.find(item => duplicates(hit, item));
+      if (!prior) retained.push({ ...hit, views: new Set([hit.viewIndex]) });
+      else if (prior.kind === hit.kind) prior.views.add(hit.viewIndex);
     }
-    return retained.map(({ kind, bounds }) => ({
-      kind, bounds,
+    return retained.map(({ kind, bounds, confidence, views }) => ({
+      kind, bounds, confidence, support: views.size, whole: views.has(0),
       x: (bounds[0] + bounds[2]) / 2,
       y: (bounds[1] + bounds[3]) / 2,
     }));
+  }
+
+  async function scan(image, isActive, mode = 'auto') {
+    const enhanced = mode === 'sketch' || (mode === 'auto' && sketchImage.looksPhotographed(image));
+    if (!enhanced) return { enhanced: false, suggestions: await scanRaster(image, isActive) };
+
+    const { canvas, sourcePoint, digital, deskewed } = sketchImage.prepare(image);
+    const toOriginal = items => items.map(item => sketchImage.toOriginal(item, sourcePoint, image)).filter(Boolean);
+    let candidates = await scanRaster(digital, isActive);
+    if (deskewed) candidates = toOriginal(candidates);
+    if (!isActive()) return { enhanced, suggestions: [] };
+
+    const spans = item => [item.bounds[2] - item.bounds[0], item.bounds[3] - item.bounds[1]];
+    const aspect = item => Math.max(...spans(item)) / Math.max(1, Math.min(...spans(item)));
+    const isWindow = item => item.kind === 'window' && item.confidence >= .72 && aspect(item) >= 1.5;
+    let windows = candidates.filter(isWindow);
+    if (!windows.length) windows = toOriginal((await scanRaster(canvas, isActive)).filter(isWindow));
+    if (!isActive()) return { enhanced, suggestions: [] };
+
+    // Hand sketches contain fixtures and notes that can look like openings.
+    // Keep doors supported across scales, or by a distinct curved swing and wall gap.
+    const likelyDoors = candidates.filter(item => item.kind === 'door' && item.confidence >= .72 && aspect(item) >= 2);
+    const doors = likelyDoors.filter(item => item.support >= 3);
+    const diagonal = Math.hypot(image.width, image.height);
+    const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+    for (const candidate of toOriginal(sketchImage.findSwingDoors(canvas))) {
+      const largeSwing = candidate.score >= 35 && Math.max(...spans(candidate)) >= diagonal * .04;
+      const corroborated = likelyDoors.some(item =>
+        item.confidence >= .77 && item.support >= 2 && distance(item, candidate) < diagonal * .01);
+      if (!(largeSwing || corroborated)) continue;
+      if (doors.some(item => distance(item, candidate) < diagonal * .014 || duplicates(item, candidate))) continue;
+      if (windows.some(item => duplicates(item, candidate))) continue;
+      doors.push(candidate);
+    }
+    return { enhanced, suggestions: [...doors, ...windows] };
   }
 
   return { scan };
@@ -8066,7 +8410,7 @@ function reclassify(node, kind, verified = false) {
 }
 
 function renderDetection() {
-  const { status, doors, windows } = state.detection;
+  const { status, doors, windows, enhanced } = state.detection;
   const detect = byId('detect');
   detect.hidden = status !== 'idle' && status !== 'failed';
   detect.disabled = state.busy;
@@ -8077,7 +8421,7 @@ function renderDetection() {
       'No additional symbols suggested. You can mark doors and windows by hand.',
     failed: 'Detection could not finish. You can retry or mark symbols by hand.',
   };
-  const message = messages[status] || '';
+  const message = `${messages[status] || ''}${status === 'complete' && enhanced ? ' Hand-drawn enhancement applied.' : ''}`;
   if (byId('detection-message').textContent !== message) byId('detection-message').textContent = message;
 }
 
@@ -8095,7 +8439,8 @@ async function detectOpenings() {
   state.detection = { status: 'running' };
   renderDetection();
   try {
-    const suggestions = await openingDetector.scan(raster, () => state.project === project);
+    const mode = byId('scan-mode').value;
+    const { suggestions, enhanced } = await openingDetector.scan(raster, () => state.project === project, mode);
     if (state.project !== project) return;
     const count = { door: 0, window: 0 };
     for (const suggestion of suggestions) {
@@ -8111,7 +8456,7 @@ async function detectOpenings() {
       node.bounds = bounds;
       count[kind]++;
     }
-    state.detection = { status: 'complete', doors: count.door, windows: count.window };
+    state.detection = { status: 'complete', doors: count.door, windows: count.window, enhanced };
     render(true);
   } catch (error) {
     if (state.project !== project) return;
@@ -8443,7 +8788,7 @@ async function renderPdf(file) {
 
 function setBusy(busy) {
   state.busy = busy;
-  for (const id of ['upload', 'load-project', 'load-sample']) byId(id).disabled = busy;
+  for (const id of ['upload', 'load-project', 'load-sample', 'scan-mode']) byId(id).disabled = busy;
   renderDetection();
 }
 
