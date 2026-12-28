@@ -2,12 +2,14 @@
 
 An offline browser app that detects doors and windows in a floor plan and lets you turn a reviewed plan into a drill map. It runs a segmentation model locally and finds routes along walkable connections you draw.
 
+**[Open the live demo](https://lxzeroo.github.io/floor-plan-detector/)**
+
 ![Door and window suggestions on the fictional mall floor](demo/review-screenshot.png)
 
 ## Try the demo
 
-1. Download [evacuation-planner.html](demo/evacuation-planner.html) using GitHub’s **Download raw file** button, then open it in Chrome. The HTML contains the app, PDF renderer, model, and inference runtime.
-2. The built-in mall starts with a route to the West exit. Block it to reroute to the East exit. Block both to see the no-route state.
+1. Open the live demo in Chrome. For offline use, download [evacuation-planner.html](demo/evacuation-planner.html) using GitHub’s **Download raw file** button.
+2. The built-in mall starts with a route to the West exit. Block it to reroute to the East exit. Block both to see the no-route state. Choose **Detect doors and windows** in **Review** to scan the built-in plan.
 3. To try detection from scratch, download the [sample mall blueprint](demo/sample-mall-blueprint.png) and select **Upload plan**. The app accepts PDF, PNG, JPEG, and WebP. For a multipage PDF, choose one floor plan page.
 4. Review the amber suggestions. You can move, reclassify, verify, or dismiss each one. Choose **Confirm as exit** for doors designated as exits on the plan. Use **Point** and **Connect** to trace walkable corridors, and **Start** to place the starting marker.
 5. Use **Print map** to print the drill or save it as a PDF. **Save project** downloads an editable project file with the floor plan and annotations.
