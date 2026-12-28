@@ -1,0 +1,6 @@
+*.js text eol=lf
+*.css text eol=lf
+*.html text eol=lf
+*.md text eol=lf
+*.py text eol=lf
+demo/evacuation-planner.html -diff linguist-generated=true

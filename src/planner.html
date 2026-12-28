@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Evacuation Planner</title>
+  <style>/* EMBED_STYLES */</style>
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Evacuation Planner</div>
+      <div class="header-actions">
+        <button id="load-project" class="quiet" type="button">Open project</button>
+        <button id="save-project" class="button" type="button">Save project</button>
+        <button id="print" class="button dark" type="button">Print map</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="intro" aria-labelledby="floor-title">
+        <div>
+          <div class="intro-meta"><span id="source-badge">Sample plan</span><span>Drill planning</span></div>
+          <h1 id="floor-title">Mall · Ground floor</h1>
+          <p id="floor-source">Fictional training layout</p>
+        </div>
+        <div class="intro-actions">
+          <button id="load-sample" class="quiet" type="button">Load sample</button>
+          <button id="upload" class="button" type="button"><span aria-hidden="true" class="upload-icon">↑</span> Upload plan</button>
+        </div>
+      </section>
+
+      <div id="notice" class="notice" role="status" hidden></div>
+      <div class="workspace">
+        <section class="board" aria-label="Floor plan editor">
+          <div class="toolbar" role="group" aria-label="Map tools">
+            <button type="button" data-tool="select" aria-pressed="true"><span class="tool-icon select-icon" aria-hidden="true"></span>Select</button>
+            <button type="button" data-tool="door" aria-pressed="false"><span class="tool-icon door-icon" aria-hidden="true"></span>Door</button>
+            <button type="button" data-tool="window" aria-pressed="false"><span class="tool-icon window-icon" aria-hidden="true"></span>Window</button>
+            <button type="button" data-tool="exit" aria-pressed="false"><span class="tool-icon exit-icon" aria-hidden="true"></span>Exit</button>
+            <button type="button" data-tool="junction" aria-pressed="false"><span class="tool-icon point-icon" aria-hidden="true"></span>Point</button>
+            <button type="button" data-tool="link" aria-pressed="false"><span class="tool-icon link-icon" aria-hidden="true"></span>Connect</button>
+            <button type="button" data-tool="start" aria-pressed="false"><span class="tool-icon start-icon" aria-hidden="true"></span>Start</button>
+            <button type="button" data-tool="scale" aria-pressed="false"><span class="tool-icon scale-icon" aria-hidden="true"></span>Scale</button>
+          </div>
+          <div class="map-scroll" id="map-scroll">
+            <div class="map-stage" id="map-stage" data-tool="select">
+              <canvas id="map" aria-label="Floor plan drawing"></canvas>
+              <div id="markers" class="markers" role="group" aria-label="Map points"></div>
+            </div>
+          </div>
+          <div class="board-footer">
+            <p id="tool-hint"></p>
+            <div class="zoom" role="group" aria-label="Map zoom">
+              <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+              <button type="button" id="zoom-fit" aria-label="Fit map">100%</button>
+              <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+            </div>
+          </div>
+          <div class="legend" aria-label="Map legend">
+            <span><i class="legend-route"></i>Route</span><span><i class="legend-link"></i>Walkable link</span>
+            <span><i class="legend-door"></i>Door</span><span><i class="legend-exit"></i>Exit</span>
+            <span><i class="legend-window"></i>Window</span>
+            <span><i class="legend-unverified"></i>Needs review</span><span><i class="legend-blocked"></i>Blocked</span>
+          </div>
+        </section>
+
+        <aside class="sidebar" aria-label="Route and review">
+          <section class="side-section route-section" aria-labelledby="route-title">
+            <div class="section-heading"><h2 id="route-title">Evacuation route</h2><span id="route-badge" class="badge"></span></div>
+            <div id="route-summary" aria-live="polite"></div>
+          </section>
+          <section class="side-section" aria-labelledby="exits-title">
+            <div class="section-heading"><h2 id="exits-title">Exits</h2><button id="restore" class="quiet small" type="button" hidden>Unblock all</button></div>
+            <div id="exit-list"></div>
+          </section>
+          <section class="side-section" aria-labelledby="review-title">
+            <div class="section-heading"><h2 id="review-title">Review</h2><span id="pending-count" class="badge"></span></div>
+            <div id="detection-summary" class="detection-summary" aria-live="polite">
+              <p id="detection-message" class="muted"></p>
+              <button id="detect" class="button small" type="button">Detect doors and windows</button>
+            </div>
+            <div id="inspector"></div>
+          </section>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <input id="plan-file" type="file" accept=".png,.jpg,.jpeg,.webp,.pdf,image/png,image/jpeg,image/webp,application/pdf" hidden>
+  <input id="project-file" type="file" accept=".json,application/json" hidden>
+
+  <dialog id="page-dialog" aria-labelledby="page-title">
+    <form method="dialog">
+      <h2 id="page-title">Choose a floor plan page</h2>
+      <p id="page-description"></p>
+      <label for="page-number">Page number</label>
+      <input id="page-number" type="number" min="1" step="1" required>
+      <div class="dialog-actions"><button class="button" value="cancel" formnovalidate>Cancel</button><button class="button dark" value="apply">Open page</button></div>
+    </form>
+  </dialog>
+  <dialog id="scale-dialog" aria-labelledby="scale-title">
+    <form method="dialog">
+      <h2 id="scale-title">Calibrate distance</h2>
+      <p>Enter the known real distance between the two points you marked.</p>
+      <label for="scale-meters">Distance in metres</label>
+      <input id="scale-meters" type="number" min="0.01" step="any" required>
+      <div class="dialog-actions"><button class="button" value="cancel" formnovalidate>Cancel</button><button class="button dark" value="apply">Apply scale</button></div>
+    </form>
+  </dialog>
+  <dialog id="replace-dialog" aria-labelledby="replace-title">
+    <form method="dialog">
+      <h2 id="replace-title">Replace this floor?</h2>
+      <p>Save your current project first to keep your edits.</p>
+      <div class="dialog-actions"><button class="button" value="cancel">Cancel</button><button class="button" id="save-and-replace" value="save">Save and continue</button><button class="button dark" value="apply">Replace</button></div>
+    </form>
+  </dialog>
+
+  <article id="print-page" aria-label="Printable evacuation map">
+    <header><div><p>EVACUATION PLANNING · DRILL COPY</p><h1 id="print-title"></h1><p id="print-source"></p></div><strong>Site review required</strong></header>
+    <img id="print-image" alt="Annotated floor plan showing the start point, exits and current drill route">
+    <footer><div><strong id="print-route"></strong><div id="print-blocked"></div></div><div>Green line: route · Dashed line: walkable link<br>Amber: needs review · Red ×: blocked exit</div></footer>
+  </article>
+
+  <!-- EMBED_PDF -->
+  <!-- EMBED_ML -->
+  <script>/* EMBED_SCRIPTS */</script>
+</body>
+</html>
