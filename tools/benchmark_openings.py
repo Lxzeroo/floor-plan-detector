@@ -51,13 +51,13 @@ def scores(tp, fp, fn):
     }
 
 
-def measure(labels, modes, executable):
+def measure(labels, modes, executable, app):
     totals = defaultdict(lambda: [0, 0, 0])
     results = []
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(executable_path=executable, headless=True)
         page = browser.new_page(offline=True)
-        page.goto(APP.as_uri())
+        page.goto(app.resolve().as_uri())
         for plan in labels['plans']:
             filename = ROOT / plan['path']
             with Image.open(filename) as image:
@@ -100,10 +100,12 @@ def measure(labels, modes, executable):
 def main():
     parser = argparse.ArgumentParser(description='Measure door and window detection in offline Chrome.')
     parser.add_argument('--mode', choices=MODES, action='append', help='Defaults to the digital baseline and Auto.')
+    parser.add_argument('--labels', type=Path, default=LABELS)
+    parser.add_argument('--app', type=Path, default=APP, help='Use an earlier generated HTML file for comparisons.')
     parser.add_argument('--output', type=Path, default=ROOT / 'benchmarks' / 'results.json')
     args = parser.parse_args()
-    labels = json.loads(LABELS.read_text(encoding='utf-8'))
-    results = measure(labels, args.mode or ('original', 'auto'), os.environ.get('PLANNER_CHROME'))
+    labels = json.loads(args.labels.read_text(encoding='utf-8'))
+    results = measure(labels, args.mode or ('original', 'auto'), os.environ.get('PLANNER_CHROME'), args.app)
     args.output.write_text(json.dumps(results, indent=2) + '\n', encoding='utf-8')
 
 

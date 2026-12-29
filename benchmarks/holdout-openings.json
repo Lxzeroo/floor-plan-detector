@@ -1,0 +1,14 @@
+{
+  "match_radius_diagonal_fraction": 0.015,
+  "plans": [
+    {
+      "id": "guimard-ground-floor",
+      "group": "independent archival check",
+      "path": "benchmarks/inputs/guimard-ground-floor.jpg",
+      "door": [[325, 60], [593, 326], [477, 714], [273, 790], [719, 770], [775, 1178], [269, 1278], [199, 1350]],
+      "window": [[708, 59], [513, 1355]],
+      "source": "https://commons.wikimedia.org/wiki/File:Drawing,_Design_for_a_Mass-Operational_House_Designed_by_Hector_Guimard,_Cross_Section_and_Floor_Plan,_October_1920_(CH_18410963).jpg",
+      "credit": "Hector Guimard, Design for a Mass-Operational House, Cross Section and Floor Plan, 1920. Cooper Hewitt, Smithsonian Design Museum, public domain. Cropped to the ground-floor plan. Only explicitly labeled or clearly drawn openings are annotated."
+    }
+  ]
+}

@@ -7854,7 +7854,7 @@ const sketchImage = (() => {
     return { canvas, sourcePoint, digital: rotated(image), deskewed: theta !== 0 };
   }
 
-  function findSwingDoors(image) {
+  async function findSwingDoors(image, isActive) {
     const preview = rasterize(image, 640);
     const { width, height } = preview;
     const data = preview.getContext('2d').getImageData(0, 0, width, height).data;
@@ -7870,8 +7870,14 @@ const sketchImage = (() => {
       }
     }
     const hits = [];
+    const paired = [];
     const radiusLimit = Math.min(106, Math.min(width, height) * .21);
+    let batch = 0;
     for (let radius = 13; radius <= radiusLimit; radius += Math.max(2, Math.round(radius * .085))) {
+      if (batch++ % 4 === 0) {
+        await new Promise(resolve => setTimeout(resolve, 0));
+        if (!isActive()) return [];
+      }
       for (const [ux, uy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
         for (const sign of [-1, 1]) {
           const vx = -uy * sign;
@@ -7896,6 +7902,19 @@ const sketchImage = (() => {
             const theta = angle * Math.PI / 180;
             return [.28, .46, .65, .83].map(step => offset(step * Math.cos(theta), step * Math.sin(theta)));
           });
+          const reverse = offsets => offsets.map(([dx, dy]) => {
+            const along = dx * ux + dy * uy;
+            return [dx - 2 * along * ux, dy - 2 * along * uy];
+          });
+          const otherWall = reverse(wallBefore);
+          const otherArc = reverse(arc);
+          const otherInterior = reverse(arcInterior);
+          const otherExterior = reverse(arcExterior);
+          const otherLeaves = leaves.map(reverse);
+          const middle = [1.03, 1.19, 1.35, 1.51, 1.67, 1.83].map(u => offset(u, 0));
+          const solidWall = wallBefore.flatMap(([dx, dy]) =>
+            [-2, -1, 0, 1, 2].map(width => [dx + width * vx, dy + width * vy]));
+          const otherSolidWall = reverse(solidWall);
 
           function count(x, y, offsets, mask = near) {
             let total = 0;
@@ -7907,37 +7926,70 @@ const sketchImage = (() => {
             return total;
           }
 
+          function swing(x, y, curvePoints, inside, outside, leafSamples, minimum) {
+            const cover = count(x, y, curvePoints);
+            if (cover < minimum) return 0;
+            const nearby = count(x, y, inside, ink) + count(x, y, outside, ink);
+            const exact = count(x, y, curvePoints, ink);
+            if (nearby > 3 || exact < 3) return 0;
+            const leaf = Math.max(...leafSamples.map(samples => count(x, y, samples)));
+            return leaf >= 3 ? 2 * cover + exact + leaf - nearby : 0;
+          }
+
           for (let y = 4; y < height - 4; y += 2) {
             for (let x = 4; x < width - 4; x += 2) {
               if (!near[y * width + x]) continue;
               const before = count(x, y, wallBefore);
               if (before < 4) continue;
               const after = count(x, y, wallAfter);
-              if (after < 4) continue;
               const closed = count(x, y, gap, ink);
               if (closed > 2) continue;
-              const curve = count(x, y, arc);
-              if (curve < 7) continue;
-              const adjacentInk = count(x, y, arcInterior, ink) + count(x, y, arcExterior, ink);
-              if (adjacentInk > 3) continue;
-              const arcInk = count(x, y, arc, ink);
-              if (arcInk < 3) continue;
-              let leaf = 0;
-              for (const samples of leaves) leaf = Math.max(leaf, count(x, y, samples));
-              const score = 2 * curve + arcInk + leaf + before + after - closed - adjacentInk;
-              if (leaf < 3 || score < 34) continue;
-              hits.push({ x: x + ux * radius / 2, y: y + uy * radius / 2, radius, horizontal: ux !== 0, score });
+              if (after >= 4) {
+                const evidence = swing(x, y, arc, arcInterior, arcExterior, leaves, 7);
+                const score = evidence + before + after - closed;
+                if (score >= 34) hits.push({ x: x + ux * radius / 2, y: y + uy * radius / 2, radius, horizontal: ux !== 0, score,
+                  curve: arc.map(([dx, dy]) => [x + dx, y + dy]) });
+              }
+              // Two arcs opening into the same room can share a wider doorway.
+              // Require ink from both leaves and a clear gap between the jambs.
+              if (ux + uy < 0 || radius < 15 || radius > 38 || count(x, y, middle, ink) > 2 ||
+                  count(x, y, solidWall, ink) < 16) continue;
+              const first = swing(x, y, arc, arcInterior, arcExterior, leaves, 5);
+              if (first < 15) continue;
+              for (let span = Math.round(radius * 2.05); span <= radius * 3.3; span += 2) {
+                const endX = x + ux * span;
+                const endY = y + uy * span;
+                if (endX < 0 || endY < 0 || endX >= width || endY >= height) break;
+                if (!near[endY * width + endX] || count(endX, endY, otherWall) < 4 ||
+                    count(endX, endY, otherSolidWall, ink) < 16) continue;
+                const second = swing(endX, endY, otherArc, otherInterior, otherExterior, otherLeaves, 5);
+                if (second < 15) continue;
+                const score = first + second;
+                paired.push({ x: (x + endX) / 2, y: (y + endY) / 2, radius: span, horizontal: ux !== 0, score, paired: true });
+              }
             }
           }
         }
       }
     }
 
+    function sharedTrace(a, b) {
+      const matching = (first, second) => first.filter(([x, y]) =>
+        second.some(([px, py]) => Math.hypot(px - x, py - y) <= 3)).length;
+      return a.curve && b.curve && a.horizontal !== b.horizontal &&
+        matching(a.curve, b.curve) >= 4 && matching(b.curve, a.curve) >= 4;
+    }
+
     const retained = [];
-    hits.sort((a, b) => b.score - a.score || b.radius - a.radius);
-    for (const hit of hits) {
-      if (retained.some(prior => Math.hypot(prior.x - hit.x, prior.y - hit.y) < Math.max(5, Math.min(prior.radius, hit.radius) * .42))) continue;
-      retained.push(hit);
+    for (const candidates of [hits, paired]) {
+      const unique = [];
+      candidates.sort((a, b) => b.score - a.score || a.radius - b.radius);
+      for (const hit of candidates) {
+        if (unique.some(prior => Math.hypot(prior.x - hit.x, prior.y - hit.y) < Math.max(5, Math.min(prior.radius, hit.radius) * .42))) continue;
+        if (unique.some(prior => sharedTrace(hit, prior))) continue;
+        unique.push(hit);
+      }
+      retained.push(...unique);
     }
     const scaleX = image.width / width;
     const scaleY = image.height / height;
@@ -7946,7 +7998,7 @@ const sketchImage = (() => {
       const halfWidth = horizontal ? radius / 2 : Math.max(2, radius * .1);
       const halfHeight = horizontal ? Math.max(2, radius * .1) : radius / 2;
       return {
-        kind: 'door', x: x * scaleX, y: y * scaleY, score: hit.score,
+        kind: 'door', x: x * scaleX, y: y * scaleY, score: hit.score, paired: hit.paired || false,
         bounds: [Math.max(0, x - halfWidth) * scaleX, Math.max(0, y - halfHeight) * scaleY,
           Math.min(width, x + halfWidth) * scaleX, Math.min(height, y + halfHeight) * scaleY],
       };
@@ -8012,8 +8064,8 @@ const openingDetector = (() => {
     return sessionPromise;
   }
 
-  function preprocess(source, region) {
-    const scale = inputSize / Math.max(region.width, region.height);
+  function preprocess(source, region, resolution) {
+    const scale = resolution / Math.max(region.width, region.height);
     const width = Math.max(1, Math.round(region.width * scale));
     const height = Math.max(1, Math.round(region.height * scale));
     const paddedWidth = Math.ceil(width / 32) * 32;
@@ -8123,7 +8175,7 @@ const openingDetector = (() => {
     return a.kind === b.kind && Math.hypot(dx, dy) < Math.max(4, 0.7 * minor);
   }
 
-  async function scanRaster(image, isActive) {
+  async function scanRaster(image, isActive, resolution = inputSize) {
     const { ort, session } = await load();
     const regions = [{ x: 0, y: 0, width: image.width, height: image.height }];
     if (Math.max(image.width, image.height) >= 850 && Math.min(image.width, image.height) >= 300) {
@@ -8138,7 +8190,7 @@ const openingDetector = (() => {
     for (const [viewIndex, region] of regions.entries()) {
       await new Promise(resolve => setTimeout(resolve, 16));
       if (!isActive()) return [];
-      const view = preprocess(image, region);
+      const view = preprocess(image, region, resolution);
       const input = new ort.Tensor('float32', view.tensor, [1, 3, view.paddedHeight, view.paddedWidth]);
       const result = await session.run({ [session.inputNames[0]]: input });
       const output = result[session.outputNames[0]];
@@ -8163,39 +8215,142 @@ const openingDetector = (() => {
     }));
   }
 
-  async function scan(image, isActive, mode = 'auto') {
-    const enhanced = mode === 'sketch' || (mode === 'auto' && sketchImage.looksPhotographed(image));
-    if (!enhanced) return { enhanced: false, suggestions: await scanRaster(image, isActive) };
+  function transformView(image, view) {
+    const { width, height } = image;
+    if (view === 'original') return { raster: image, position: (x, y) => [x, y] };
 
-    const { canvas, sourcePoint, digital, deskewed } = sketchImage.prepare(image);
-    const toOriginal = items => items.map(item => sketchImage.toOriginal(item, sourcePoint, image)).filter(Boolean);
-    let candidates = await scanRaster(digital, isActive);
-    if (deskewed) candidates = toOriginal(candidates);
-    if (!isActive()) return { enhanced, suggestions: [] };
-
-    const spans = item => [item.bounds[2] - item.bounds[0], item.bounds[3] - item.bounds[1]];
-    const aspect = item => Math.max(...spans(item)) / Math.max(1, Math.min(...spans(item)));
-    const isWindow = item => item.kind === 'window' && item.confidence >= .72 && aspect(item) >= 1.5;
-    let windows = candidates.filter(isWindow);
-    if (!windows.length) windows = toOriginal((await scanRaster(canvas, isActive)).filter(isWindow));
-    if (!isActive()) return { enhanced, suggestions: [] };
-
-    // Hand sketches contain fixtures and notes that can look like openings.
-    // Keep doors supported across scales, or by a distinct curved swing and wall gap.
-    const likelyDoors = candidates.filter(item => item.kind === 'door' && item.confidence >= .72 && aspect(item) >= 2);
-    const doors = likelyDoors.filter(item => item.support >= 3);
-    const diagonal = Math.hypot(image.width, image.height);
-    const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-    for (const candidate of toOriginal(sketchImage.findSwingDoors(canvas))) {
-      const largeSwing = candidate.score >= 35 && Math.max(...spans(candidate)) >= diagonal * .04;
-      const corroborated = likelyDoors.some(item =>
-        item.confidence >= .77 && item.support >= 2 && distance(item, candidate) < diagonal * .01);
-      if (!(largeSwing || corroborated)) continue;
-      if (doors.some(item => distance(item, candidate) < diagonal * .014 || duplicates(item, candidate))) continue;
-      if (windows.some(item => duplicates(item, candidate))) continue;
-      doors.push(candidate);
+    const raster = document.createElement('canvas');
+    const quarterTurn = view === 'right' || view === 'left';
+    raster.width = quarterTurn ? height : width;
+    raster.height = quarterTurn ? width : height;
+    const ctx = raster.getContext('2d');
+    let position;
+    if (view === 'mirror') {
+      ctx.setTransform(-1, 0, 0, 1, width, 0);
+      position = (x, y) => [width - x, y];
+    } else if (view === 'right') {
+      ctx.setTransform(0, 1, -1, 0, height, 0);
+      position = (x, y) => [y, height - x];
+    } else if (view === 'left') {
+      ctx.setTransform(0, -1, 1, 0, 0, width);
+      position = (x, y) => [width - y, x];
+    } else {
+      ctx.setTransform(-1, 0, 0, -1, width, height);
+      position = (x, y) => [width - x, height - y];
     }
-    return { enhanced, suggestions: [...doors, ...windows] };
+    ctx.drawImage(image, 0, 0);
+    return { raster, position };
+  }
+
+  const dimensions = item => [item.bounds[2] - item.bounds[0], item.bounds[3] - item.bounds[1]];
+  const aspect = item => Math.max(...dimensions(item)) / Math.max(1, Math.min(...dimensions(item)));
+  const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+  function clusters(views, kind, radius) {
+    const candidates = views.flatMap((view, index) => view
+      .filter(item => item.kind === kind && item.confidence >= .60)
+      .map(item => ({ ...item, pass: index })));
+    const rank = item => item.confidence + .025 * Math.min(3, item.support);
+    candidates.sort((a, b) => rank(b) - rank(a));
+    const groups = [];
+    for (const item of candidates) {
+      let nearest = null;
+      let best = radius;
+      for (const group of groups) {
+        const gap = distance(item, group[0]);
+        if (gap <= best) {
+          nearest = group;
+          best = gap;
+        }
+      }
+      if (!nearest) groups.push([item]);
+      else if (!nearest.some(member => member.pass === item.pass)) nearest.push(item);
+    }
+    return groups.map(group => {
+      const lead = group[0];
+      const x = group.reduce((total, item) => total + item.x, 0) / group.length;
+      const y = group.reduce((total, item) => total + item.y, 0) / group.length;
+      const delta = [x - lead.x, y - lead.y];
+      return { ...lead, x, y, votes: group.length,
+        bounds: lead.bounds.map((value, index) => value + delta[index % 2]) };
+    });
+  }
+
+  async function scanSketch(image, isActive, onProgress) {
+    const { canvas, sourcePoint, digital, deskewed } = sketchImage.prepare(image);
+    // Four complementary views are enough to confirm windows. Extra orientations
+    // give rotated and partly occluded door swings a second chance to agree.
+    const passes = [
+      ['original', 512], ['mirror', 512], ['original', 704], ['right', 704],
+      ['right', 512], ['half', 512], ['left', 512], ['mirror', 704],
+    ];
+    const views = [];
+    for (const [index, [orientation, resolution]] of passes.entries()) {
+      if (!isActive()) return [];
+      onProgress?.(index + 1, passes.length);
+      const { raster, position } = transformView(digital, orientation);
+      const originalPoint = (x, y) => {
+        const point = position(x, y);
+        return deskewed ? sourcePoint(...point) : point;
+      };
+      const result = await scanRaster(raster, isActive, resolution);
+      views.push(result.map(item => sketchImage.toOriginal(item, originalPoint, image)).filter(Boolean));
+    }
+    if (!isActive()) return [];
+    const diagonal = Math.hypot(image.width, image.height);
+    const agreedWindows = clusters(views.slice(0, 4), 'window', diagonal * .013).filter(item =>
+      item.votes >= 4 && item.confidence >= .85 && aspect(item) >= 1.5);
+    const arcs = (await sketchImage.findSwingDoors(canvas, isActive))
+      .map(item => sketchImage.toOriginal(item, sourcePoint, image)).filter(Boolean);
+    const singles = arcs.filter(item => !item.paired);
+    const near = (a, b, fraction) => distance(a, b) < diagonal * fraction;
+    const doorClusters = clusters(views, 'door', diagonal * .015);
+    const swings = doorClusters.filter(item => {
+      const agrees = (item.votes >= 4 && aspect(item) >= 2) || (item.votes >= 6 && aspect(item) >= 1.6);
+      return agrees && item.confidence >= .80 && singles.some(arc => near(item, arc, .014)) &&
+        !agreedWindows.some(window => near(item, window, .013));
+    });
+
+    const pairs = [];
+    for (const candidate of arcs.filter(item => item.paired && item.score >= 38)) {
+      if (![...swings, ...pairs, ...agreedWindows].some(item => near(item, candidate, .020))) pairs.push(candidate);
+    }
+    const isLeafFragment = item => pairs.some(pair => {
+      const [left, top, right, bottom] = pair.bounds;
+      const margin = diagonal * .006;
+      return item.x >= left - margin && item.x <= right + margin && item.y >= top - margin && item.y <= bottom + margin;
+    });
+    const doors = [...swings.filter(item => !isLeafFragment(item)), ...pairs];
+
+    // A door may have no visible swing. Require stronger agreement for those
+    // candidates and keep them within the area supported by other openings.
+    const landmarks = [...doors, ...agreedWindows];
+    if (landmarks.length >= 4) {
+      const xs = landmarks.map(item => item.x);
+      const ys = landmarks.map(item => item.y);
+      const [left, top, right, bottom] = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+      for (const candidate of doorClusters) {
+        if (candidate.votes < 7 || candidate.confidence < .85 || aspect(candidate) < 2.6) continue;
+        if (candidate.x < left || candidate.x > right || candidate.y < top || candidate.y > bottom) continue;
+        if (isLeafFragment(candidate) || [...doors, ...agreedWindows].some(item => near(item, candidate, .016))) continue;
+        doors.push(candidate);
+      }
+    }
+    for (const candidate of singles.filter(item => item.score >= 35 && Math.max(...dimensions(item)) >= diagonal * .04)) {
+      if (![...doors, ...agreedWindows].some(item => near(item, candidate, .016))) doors.push(candidate);
+    }
+    // Keep unmatched original window suggestions on unfamiliar drafting styles
+    // when the stronger agreement rule would leave the review queue empty.
+    const windows = agreedWindows.length ? agreedWindows : views[0].filter(item => item.kind === 'window' &&
+      item.confidence >= .72 && aspect(item) >= 1.5 && !doors.some(door => near(item, door, .013)));
+    return [...doors, ...windows].map(({ kind, x, y, bounds }) => ({ kind, x, y, bounds: bounds.map((value, index) =>
+      Math.max(0, Math.min(value, index % 2 === 0 ? image.width : image.height))) }));
+  }
+
+  async function scan(image, isActive, mode = 'auto', onProgress) {
+    const enhanced = mode === 'sketch' || (mode === 'auto' && sketchImage.looksPhotographed(image));
+    const suggestions = enhanced ? await scanSketch(image, isActive, onProgress) : await scanRaster(image, isActive);
+    return { enhanced, suggestions };
   }
 
   return { scan };
@@ -8410,13 +8565,13 @@ function reclassify(node, kind, verified = false) {
 }
 
 function renderDetection() {
-  const { status, doors, windows, enhanced } = state.detection;
+  const { status, doors, windows, enhanced, progress } = state.detection;
   const detect = byId('detect');
   detect.hidden = status !== 'idle' && status !== 'failed';
   detect.disabled = state.busy;
   detect.textContent = status === 'failed' ? 'Retry detection' : 'Detect doors and windows';
   const messages = {
-    running: 'Scanning for doors and windows on this device…',
+    running: progress ? `Scanning sketch view ${progress} on this device…` : 'Scanning for doors and windows on this device…',
     complete: doors || windows ? `Suggested ${doors} ${doors === 1 ? 'door' : 'doors'} and ${windows} ${windows === 1 ? 'window' : 'windows'}. Review each marker and add any missed symbols.` :
       'No additional symbols suggested. You can mark doors and windows by hand.',
     failed: 'Detection could not finish. You can retry or mark symbols by hand.',
@@ -8440,7 +8595,12 @@ async function detectOpenings() {
   renderDetection();
   try {
     const mode = byId('scan-mode').value;
-    const { suggestions, enhanced } = await openingDetector.scan(raster, () => state.project === project, mode);
+    const isActive = () => state.project === project;
+    const { suggestions, enhanced } = await openingDetector.scan(raster, isActive, mode, (view, total) => {
+      if (!isActive()) return;
+      state.detection.progress = `${view} of ${total}`;
+      renderDetection();
+    });
     if (state.project !== project) return;
     const count = { door: 0, window: 0 };
     for (const suggestion of suggestions) {

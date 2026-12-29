@@ -180,7 +180,7 @@ const sketchImage = (() => {
     return { canvas, sourcePoint, digital: rotated(image), deskewed: theta !== 0 };
   }
 
-  function findSwingDoors(image) {
+  async function findSwingDoors(image, isActive) {
     const preview = rasterize(image, 640);
     const { width, height } = preview;
     const data = preview.getContext('2d').getImageData(0, 0, width, height).data;
@@ -196,8 +196,14 @@ const sketchImage = (() => {
       }
     }
     const hits = [];
+    const paired = [];
     const radiusLimit = Math.min(106, Math.min(width, height) * .21);
+    let batch = 0;
     for (let radius = 13; radius <= radiusLimit; radius += Math.max(2, Math.round(radius * .085))) {
+      if (batch++ % 4 === 0) {
+        await new Promise(resolve => setTimeout(resolve, 0));
+        if (!isActive()) return [];
+      }
       for (const [ux, uy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
         for (const sign of [-1, 1]) {
           const vx = -uy * sign;
@@ -222,6 +228,19 @@ const sketchImage = (() => {
             const theta = angle * Math.PI / 180;
             return [.28, .46, .65, .83].map(step => offset(step * Math.cos(theta), step * Math.sin(theta)));
           });
+          const reverse = offsets => offsets.map(([dx, dy]) => {
+            const along = dx * ux + dy * uy;
+            return [dx - 2 * along * ux, dy - 2 * along * uy];
+          });
+          const otherWall = reverse(wallBefore);
+          const otherArc = reverse(arc);
+          const otherInterior = reverse(arcInterior);
+          const otherExterior = reverse(arcExterior);
+          const otherLeaves = leaves.map(reverse);
+          const middle = [1.03, 1.19, 1.35, 1.51, 1.67, 1.83].map(u => offset(u, 0));
+          const solidWall = wallBefore.flatMap(([dx, dy]) =>
+            [-2, -1, 0, 1, 2].map(width => [dx + width * vx, dy + width * vy]));
+          const otherSolidWall = reverse(solidWall);
 
           function count(x, y, offsets, mask = near) {
             let total = 0;
@@ -233,37 +252,70 @@ const sketchImage = (() => {
             return total;
           }
 
+          function swing(x, y, curvePoints, inside, outside, leafSamples, minimum) {
+            const cover = count(x, y, curvePoints);
+            if (cover < minimum) return 0;
+            const nearby = count(x, y, inside, ink) + count(x, y, outside, ink);
+            const exact = count(x, y, curvePoints, ink);
+            if (nearby > 3 || exact < 3) return 0;
+            const leaf = Math.max(...leafSamples.map(samples => count(x, y, samples)));
+            return leaf >= 3 ? 2 * cover + exact + leaf - nearby : 0;
+          }
+
           for (let y = 4; y < height - 4; y += 2) {
             for (let x = 4; x < width - 4; x += 2) {
               if (!near[y * width + x]) continue;
               const before = count(x, y, wallBefore);
               if (before < 4) continue;
               const after = count(x, y, wallAfter);
-              if (after < 4) continue;
               const closed = count(x, y, gap, ink);
               if (closed > 2) continue;
-              const curve = count(x, y, arc);
-              if (curve < 7) continue;
-              const adjacentInk = count(x, y, arcInterior, ink) + count(x, y, arcExterior, ink);
-              if (adjacentInk > 3) continue;
-              const arcInk = count(x, y, arc, ink);
-              if (arcInk < 3) continue;
-              let leaf = 0;
-              for (const samples of leaves) leaf = Math.max(leaf, count(x, y, samples));
-              const score = 2 * curve + arcInk + leaf + before + after - closed - adjacentInk;
-              if (leaf < 3 || score < 34) continue;
-              hits.push({ x: x + ux * radius / 2, y: y + uy * radius / 2, radius, horizontal: ux !== 0, score });
+              if (after >= 4) {
+                const evidence = swing(x, y, arc, arcInterior, arcExterior, leaves, 7);
+                const score = evidence + before + after - closed;
+                if (score >= 34) hits.push({ x: x + ux * radius / 2, y: y + uy * radius / 2, radius, horizontal: ux !== 0, score,
+                  curve: arc.map(([dx, dy]) => [x + dx, y + dy]) });
+              }
+              // Two arcs opening into the same room can share a wider doorway.
+              // Require ink from both leaves and a clear gap between the jambs.
+              if (ux + uy < 0 || radius < 15 || radius > 38 || count(x, y, middle, ink) > 2 ||
+                  count(x, y, solidWall, ink) < 16) continue;
+              const first = swing(x, y, arc, arcInterior, arcExterior, leaves, 5);
+              if (first < 15) continue;
+              for (let span = Math.round(radius * 2.05); span <= radius * 3.3; span += 2) {
+                const endX = x + ux * span;
+                const endY = y + uy * span;
+                if (endX < 0 || endY < 0 || endX >= width || endY >= height) break;
+                if (!near[endY * width + endX] || count(endX, endY, otherWall) < 4 ||
+                    count(endX, endY, otherSolidWall, ink) < 16) continue;
+                const second = swing(endX, endY, otherArc, otherInterior, otherExterior, otherLeaves, 5);
+                if (second < 15) continue;
+                const score = first + second;
+                paired.push({ x: (x + endX) / 2, y: (y + endY) / 2, radius: span, horizontal: ux !== 0, score, paired: true });
+              }
             }
           }
         }
       }
     }
 
+    function sharedTrace(a, b) {
+      const matching = (first, second) => first.filter(([x, y]) =>
+        second.some(([px, py]) => Math.hypot(px - x, py - y) <= 3)).length;
+      return a.curve && b.curve && a.horizontal !== b.horizontal &&
+        matching(a.curve, b.curve) >= 4 && matching(b.curve, a.curve) >= 4;
+    }
+
     const retained = [];
-    hits.sort((a, b) => b.score - a.score || b.radius - a.radius);
-    for (const hit of hits) {
-      if (retained.some(prior => Math.hypot(prior.x - hit.x, prior.y - hit.y) < Math.max(5, Math.min(prior.radius, hit.radius) * .42))) continue;
-      retained.push(hit);
+    for (const candidates of [hits, paired]) {
+      const unique = [];
+      candidates.sort((a, b) => b.score - a.score || a.radius - b.radius);
+      for (const hit of candidates) {
+        if (unique.some(prior => Math.hypot(prior.x - hit.x, prior.y - hit.y) < Math.max(5, Math.min(prior.radius, hit.radius) * .42))) continue;
+        if (unique.some(prior => sharedTrace(hit, prior))) continue;
+        unique.push(hit);
+      }
+      retained.push(...unique);
     }
     const scaleX = image.width / width;
     const scaleY = image.height / height;
@@ -272,7 +324,7 @@ const sketchImage = (() => {
       const halfWidth = horizontal ? radius / 2 : Math.max(2, radius * .1);
       const halfHeight = horizontal ? Math.max(2, radius * .1) : radius / 2;
       return {
-        kind: 'door', x: x * scaleX, y: y * scaleY, score: hit.score,
+        kind: 'door', x: x * scaleX, y: y * scaleY, score: hit.score, paired: hit.paired || false,
         bounds: [Math.max(0, x - halfWidth) * scaleX, Math.max(0, y - halfHeight) * scaleY,
           Math.min(width, x + halfWidth) * scaleX, Math.min(height, y + halfHeight) * scaleY],
       };

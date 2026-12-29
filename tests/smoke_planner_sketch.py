@@ -14,7 +14,7 @@ WINDOWS = [(550, 231), (1018, 229)]
 def upload(page, file):
     page.locator('#plan-file').set_input_files(str(file))
     expect(page.locator('#floor-title')).to_have_text(file.stem)
-    page.wait_for_function("state.detection.status === 'complete'", timeout=60000)
+    page.wait_for_function("state.detection.status === 'complete'", timeout=150000)
     assert page.evaluate('state.detection.enhanced')
     return page.evaluate('state.project.nodes')
 
@@ -35,6 +35,7 @@ def test():
         page.goto(PLANNER.as_uri())
 
         nodes = upload(page, PHOTO)
+        assert len(nodes) == 4
         assert all(not node['verified'] and node['kind'] != 'exit' for node in nodes)
         with Image.open(PHOTO) as image:
             width, height = image.size

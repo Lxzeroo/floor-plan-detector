@@ -39,8 +39,8 @@ const openingDetector = (() => {
     return sessionPromise;
   }
 
-  function preprocess(source, region) {
-    const scale = inputSize / Math.max(region.width, region.height);
+  function preprocess(source, region, resolution) {
+    const scale = resolution / Math.max(region.width, region.height);
     const width = Math.max(1, Math.round(region.width * scale));
     const height = Math.max(1, Math.round(region.height * scale));
     const paddedWidth = Math.ceil(width / 32) * 32;
@@ -150,7 +150,7 @@ const openingDetector = (() => {
     return a.kind === b.kind && Math.hypot(dx, dy) < Math.max(4, 0.7 * minor);
   }
 
-  async function scanRaster(image, isActive) {
+  async function scanRaster(image, isActive, resolution = inputSize) {
     const { ort, session } = await load();
     const regions = [{ x: 0, y: 0, width: image.width, height: image.height }];
     if (Math.max(image.width, image.height) >= 850 && Math.min(image.width, image.height) >= 300) {
@@ -165,7 +165,7 @@ const openingDetector = (() => {
     for (const [viewIndex, region] of regions.entries()) {
       await new Promise(resolve => setTimeout(resolve, 16));
       if (!isActive()) return [];
-      const view = preprocess(image, region);
+      const view = preprocess(image, region, resolution);
       const input = new ort.Tensor('float32', view.tensor, [1, 3, view.paddedHeight, view.paddedWidth]);
       const result = await session.run({ [session.inputNames[0]]: input });
       const output = result[session.outputNames[0]];
@@ -190,39 +190,142 @@ const openingDetector = (() => {
     }));
   }
 
-  async function scan(image, isActive, mode = 'auto') {
-    const enhanced = mode === 'sketch' || (mode === 'auto' && sketchImage.looksPhotographed(image));
-    if (!enhanced) return { enhanced: false, suggestions: await scanRaster(image, isActive) };
+  function transformView(image, view) {
+    const { width, height } = image;
+    if (view === 'original') return { raster: image, position: (x, y) => [x, y] };
 
-    const { canvas, sourcePoint, digital, deskewed } = sketchImage.prepare(image);
-    const toOriginal = items => items.map(item => sketchImage.toOriginal(item, sourcePoint, image)).filter(Boolean);
-    let candidates = await scanRaster(digital, isActive);
-    if (deskewed) candidates = toOriginal(candidates);
-    if (!isActive()) return { enhanced, suggestions: [] };
-
-    const spans = item => [item.bounds[2] - item.bounds[0], item.bounds[3] - item.bounds[1]];
-    const aspect = item => Math.max(...spans(item)) / Math.max(1, Math.min(...spans(item)));
-    const isWindow = item => item.kind === 'window' && item.confidence >= .72 && aspect(item) >= 1.5;
-    let windows = candidates.filter(isWindow);
-    if (!windows.length) windows = toOriginal((await scanRaster(canvas, isActive)).filter(isWindow));
-    if (!isActive()) return { enhanced, suggestions: [] };
-
-    // Hand sketches contain fixtures and notes that can look like openings.
-    // Keep doors supported across scales, or by a distinct curved swing and wall gap.
-    const likelyDoors = candidates.filter(item => item.kind === 'door' && item.confidence >= .72 && aspect(item) >= 2);
-    const doors = likelyDoors.filter(item => item.support >= 3);
-    const diagonal = Math.hypot(image.width, image.height);
-    const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-    for (const candidate of toOriginal(sketchImage.findSwingDoors(canvas))) {
-      const largeSwing = candidate.score >= 35 && Math.max(...spans(candidate)) >= diagonal * .04;
-      const corroborated = likelyDoors.some(item =>
-        item.confidence >= .77 && item.support >= 2 && distance(item, candidate) < diagonal * .01);
-      if (!(largeSwing || corroborated)) continue;
-      if (doors.some(item => distance(item, candidate) < diagonal * .014 || duplicates(item, candidate))) continue;
-      if (windows.some(item => duplicates(item, candidate))) continue;
-      doors.push(candidate);
+    const raster = document.createElement('canvas');
+    const quarterTurn = view === 'right' || view === 'left';
+    raster.width = quarterTurn ? height : width;
+    raster.height = quarterTurn ? width : height;
+    const ctx = raster.getContext('2d');
+    let position;
+    if (view === 'mirror') {
+      ctx.setTransform(-1, 0, 0, 1, width, 0);
+      position = (x, y) => [width - x, y];
+    } else if (view === 'right') {
+      ctx.setTransform(0, 1, -1, 0, height, 0);
+      position = (x, y) => [y, height - x];
+    } else if (view === 'left') {
+      ctx.setTransform(0, -1, 1, 0, 0, width);
+      position = (x, y) => [width - y, x];
+    } else {
+      ctx.setTransform(-1, 0, 0, -1, width, height);
+      position = (x, y) => [width - x, height - y];
     }
-    return { enhanced, suggestions: [...doors, ...windows] };
+    ctx.drawImage(image, 0, 0);
+    return { raster, position };
+  }
+
+  const dimensions = item => [item.bounds[2] - item.bounds[0], item.bounds[3] - item.bounds[1]];
+  const aspect = item => Math.max(...dimensions(item)) / Math.max(1, Math.min(...dimensions(item)));
+  const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+  function clusters(views, kind, radius) {
+    const candidates = views.flatMap((view, index) => view
+      .filter(item => item.kind === kind && item.confidence >= .60)
+      .map(item => ({ ...item, pass: index })));
+    const rank = item => item.confidence + .025 * Math.min(3, item.support);
+    candidates.sort((a, b) => rank(b) - rank(a));
+    const groups = [];
+    for (const item of candidates) {
+      let nearest = null;
+      let best = radius;
+      for (const group of groups) {
+        const gap = distance(item, group[0]);
+        if (gap <= best) {
+          nearest = group;
+          best = gap;
+        }
+      }
+      if (!nearest) groups.push([item]);
+      else if (!nearest.some(member => member.pass === item.pass)) nearest.push(item);
+    }
+    return groups.map(group => {
+      const lead = group[0];
+      const x = group.reduce((total, item) => total + item.x, 0) / group.length;
+      const y = group.reduce((total, item) => total + item.y, 0) / group.length;
+      const delta = [x - lead.x, y - lead.y];
+      return { ...lead, x, y, votes: group.length,
+        bounds: lead.bounds.map((value, index) => value + delta[index % 2]) };
+    });
+  }
+
+  async function scanSketch(image, isActive, onProgress) {
+    const { canvas, sourcePoint, digital, deskewed } = sketchImage.prepare(image);
+    // Four complementary views are enough to confirm windows. Extra orientations
+    // give rotated and partly occluded door swings a second chance to agree.
+    const passes = [
+      ['original', 512], ['mirror', 512], ['original', 704], ['right', 704],
+      ['right', 512], ['half', 512], ['left', 512], ['mirror', 704],
+    ];
+    const views = [];
+    for (const [index, [orientation, resolution]] of passes.entries()) {
+      if (!isActive()) return [];
+      onProgress?.(index + 1, passes.length);
+      const { raster, position } = transformView(digital, orientation);
+      const originalPoint = (x, y) => {
+        const point = position(x, y);
+        return deskewed ? sourcePoint(...point) : point;
+      };
+      const result = await scanRaster(raster, isActive, resolution);
+      views.push(result.map(item => sketchImage.toOriginal(item, originalPoint, image)).filter(Boolean));
+    }
+    if (!isActive()) return [];
+    const diagonal = Math.hypot(image.width, image.height);
+    const agreedWindows = clusters(views.slice(0, 4), 'window', diagonal * .013).filter(item =>
+      item.votes >= 4 && item.confidence >= .85 && aspect(item) >= 1.5);
+    const arcs = (await sketchImage.findSwingDoors(canvas, isActive))
+      .map(item => sketchImage.toOriginal(item, sourcePoint, image)).filter(Boolean);
+    const singles = arcs.filter(item => !item.paired);
+    const near = (a, b, fraction) => distance(a, b) < diagonal * fraction;
+    const doorClusters = clusters(views, 'door', diagonal * .015);
+    const swings = doorClusters.filter(item => {
+      const agrees = (item.votes >= 4 && aspect(item) >= 2) || (item.votes >= 6 && aspect(item) >= 1.6);
+      return agrees && item.confidence >= .80 && singles.some(arc => near(item, arc, .014)) &&
+        !agreedWindows.some(window => near(item, window, .013));
+    });
+
+    const pairs = [];
+    for (const candidate of arcs.filter(item => item.paired && item.score >= 38)) {
+      if (![...swings, ...pairs, ...agreedWindows].some(item => near(item, candidate, .020))) pairs.push(candidate);
+    }
+    const isLeafFragment = item => pairs.some(pair => {
+      const [left, top, right, bottom] = pair.bounds;
+      const margin = diagonal * .006;
+      return item.x >= left - margin && item.x <= right + margin && item.y >= top - margin && item.y <= bottom + margin;
+    });
+    const doors = [...swings.filter(item => !isLeafFragment(item)), ...pairs];
+
+    // A door may have no visible swing. Require stronger agreement for those
+    // candidates and keep them within the area supported by other openings.
+    const landmarks = [...doors, ...agreedWindows];
+    if (landmarks.length >= 4) {
+      const xs = landmarks.map(item => item.x);
+      const ys = landmarks.map(item => item.y);
+      const [left, top, right, bottom] = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+      for (const candidate of doorClusters) {
+        if (candidate.votes < 7 || candidate.confidence < .85 || aspect(candidate) < 2.6) continue;
+        if (candidate.x < left || candidate.x > right || candidate.y < top || candidate.y > bottom) continue;
+        if (isLeafFragment(candidate) || [...doors, ...agreedWindows].some(item => near(item, candidate, .016))) continue;
+        doors.push(candidate);
+      }
+    }
+    for (const candidate of singles.filter(item => item.score >= 35 && Math.max(...dimensions(item)) >= diagonal * .04)) {
+      if (![...doors, ...agreedWindows].some(item => near(item, candidate, .016))) doors.push(candidate);
+    }
+    // Keep unmatched original window suggestions on unfamiliar drafting styles
+    // when the stronger agreement rule would leave the review queue empty.
+    const windows = agreedWindows.length ? agreedWindows : views[0].filter(item => item.kind === 'window' &&
+      item.confidence >= .72 && aspect(item) >= 1.5 && !doors.some(door => near(item, door, .013)));
+    return [...doors, ...windows].map(({ kind, x, y, bounds }) => ({ kind, x, y, bounds: bounds.map((value, index) =>
+      Math.max(0, Math.min(value, index % 2 === 0 ? image.width : image.height))) }));
+  }
+
+  async function scan(image, isActive, mode = 'auto', onProgress) {
+    const enhanced = mode === 'sketch' || (mode === 'auto' && sketchImage.looksPhotographed(image));
+    const suggestions = enhanced ? await scanSketch(image, isActive, onProgress) : await scanRaster(image, isActive);
+    return { enhanced, suggestions };
   }
 
   return { scan };

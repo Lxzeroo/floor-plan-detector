@@ -206,13 +206,13 @@ function reclassify(node, kind, verified = false) {
 }
 
 function renderDetection() {
-  const { status, doors, windows, enhanced } = state.detection;
+  const { status, doors, windows, enhanced, progress } = state.detection;
   const detect = byId('detect');
   detect.hidden = status !== 'idle' && status !== 'failed';
   detect.disabled = state.busy;
   detect.textContent = status === 'failed' ? 'Retry detection' : 'Detect doors and windows';
   const messages = {
-    running: 'Scanning for doors and windows on this device…',
+    running: progress ? `Scanning sketch view ${progress} on this device…` : 'Scanning for doors and windows on this device…',
     complete: doors || windows ? `Suggested ${doors} ${doors === 1 ? 'door' : 'doors'} and ${windows} ${windows === 1 ? 'window' : 'windows'}. Review each marker and add any missed symbols.` :
       'No additional symbols suggested. You can mark doors and windows by hand.',
     failed: 'Detection could not finish. You can retry or mark symbols by hand.',
@@ -236,7 +236,12 @@ async function detectOpenings() {
   renderDetection();
   try {
     const mode = byId('scan-mode').value;
-    const { suggestions, enhanced } = await openingDetector.scan(raster, () => state.project === project, mode);
+    const isActive = () => state.project === project;
+    const { suggestions, enhanced } = await openingDetector.scan(raster, isActive, mode, (view, total) => {
+      if (!isActive()) return;
+      state.detection.progress = `${view} of ${total}`;
+      renderDetection();
+    });
     if (state.project !== project) return;
     const count = { door: 0, window: 0 };
     for (const suggestion of suggestions) {
