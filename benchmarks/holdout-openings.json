@@ -3,7 +3,7 @@
   "plans": [
     {
       "id": "guimard-ground-floor",
-      "group": "independent archival check",
+      "group": "archival hatch development",
       "path": "benchmarks/inputs/guimard-ground-floor.jpg",
       "door": [[325, 60], [593, 326], [477, 714], [273, 790], [719, 770], [775, 1178], [269, 1278], [199, 1350]],
       "window": [[708, 59], [513, 1355]],

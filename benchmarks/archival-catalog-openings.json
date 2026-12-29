@@ -1,0 +1,59 @@
+{
+  "match_radius_diagonal_fraction": 0.015,
+  "plans": [
+    {
+      "id": "radford-14",
+      "group": "historical catalog development",
+      "path": "benchmarks/inputs/radford-14-plan.jpg",
+      "door": [[505, 83], [291, 218], [390, 215], [517, 213], [533, 497], [306, 805]],
+      "window": [[61, 142], [352, 81], [28, 362], [568, 299], [572, 419], [62, 656], [173, 804], [441, 803]],
+      "source": "https://archive.org/details/radfordsartistic00radf/page/n14/mode/1up",
+      "credit": "Radford Architectural Company, Design 5044, first floor. 1908. Public domain. Scanned catalog plate cropped to one floor and resized."
+    },
+    {
+      "id": "radford-29",
+      "group": "held-out historical catalog plans",
+      "path": "benchmarks/inputs/radford-29-plan.jpg",
+      "door": [[584, 179], [372, 246], [325, 384], [284, 475], [372, 474], [551, 436], [158, 580], [327, 580], [502, 817]],
+      "window": [[304, 144], [475, 177], [70, 310], [70, 439], [71, 644], [169, 817], [730, 265], [730, 531], [729, 723], [645, 817]],
+      "source": "https://archive.org/details/radfordsartistic00radf/page/n29/mode/1up",
+      "credit": "Radford Architectural Company, Design 9090-B. 1908. Public domain. Scanned catalog plate cropped to one floor and resized."
+    },
+    {
+      "id": "radford-47",
+      "group": "held-out historical catalog plans",
+      "path": "benchmarks/inputs/radford-47-plan.jpg",
+      "door": [[307, 197], [101, 439], [101, 546], [520, 754]],
+      "window": [[105, 197], [643, 199], [53, 279], [53, 359], [52, 664], [52, 740], [128, 935], [210, 935], [289, 935], [358, 829], [436, 752], [611, 752], [696, 365], [699, 663]],
+      "source": "https://archive.org/details/radfordsartistic00radf/page/n47/mode/1up",
+      "credit": "Radford Architectural Company, Design 5087, first floor. 1908. Public domain. Scanned catalog plate cropped to one floor and resized."
+    },
+    {
+      "id": "radford-65",
+      "group": "held-out historical catalog plans",
+      "path": "benchmarks/inputs/radford-65-plan.jpg",
+      "door": [[234, 140], [234, 256], [366, 293], [257, 361], [87, 550], [430, 550], [430, 629], [388, 585]],
+      "window": [[304, 95], [433, 95], [505, 211], [505, 368], [505, 476], [505, 591], [388, 690], [262, 775], [96, 629], [49, 477], [97, 323], [133, 255]],
+      "source": "https://archive.org/details/radfordsartistic00radf/page/n65/mode/1up",
+      "credit": "Radford Architectural Company, Design 7081-B. 1908. Public domain. Scanned catalog plate cropped to one floor and resized."
+    },
+    {
+      "id": "stillwell-11",
+      "group": "historical catalog development",
+      "path": "benchmarks/inputs/stillwell-11-plan.jpg",
+      "door": [[469, 96], [314, 217], [475, 218], [95, 287], [277, 324], [350, 324], [291, 431], [469, 431], [274, 512], [114, 649], [220, 712], [271, 861], [304, 947]],
+      "window": [[214, 94], [352, 96], [62, 251], [542, 160], [540, 498], [538, 557], [538, 611], [539, 739], [539, 902], [57, 508], [57, 564], [56, 775], [108, 944], [163, 946], [218, 946], [386, 949], [437, 949], [492, 951]],
+      "source": "https://archive.org/details/EWStillwellWestCoastBungalows0001/page/n11/mode/1up",
+      "credit": "E. W. Stillwell & Co., Design W-48. 1913. Public domain. Scanned catalog plate cropped to one floor and resized."
+    },
+    {
+      "id": "stillwell-38",
+      "group": "held-out historical catalog plans",
+      "path": "benchmarks/inputs/stillwell-38-plan.jpg",
+      "door": [[251, 150], [342, 220], [551, 346], [342, 514], [166, 554], [302, 554], [167, 750], [308, 751], [342, 791], [399, 875], [342, 947]],
+      "window": [[175, 151], [424, 151], [548, 151], [100, 217], [100, 318], [99, 507], [98, 581], [98, 724], [98, 790], [592, 406], [592, 480], [591, 527], [634, 633], [633, 828], [540, 876], [151, 1019], [197, 1020], [243, 1021], [287, 1021]],
+      "source": "https://archive.org/details/EWStillwellWestCoastBungalows0001/page/n38/mode/1up",
+      "credit": "E. W. Stillwell & Co., Design W-615. 1913. Public domain. Scanned catalog plate cropped to one floor and resized."
+    }
+  ]
+}

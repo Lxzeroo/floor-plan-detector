@@ -1,0 +1,1287 @@
+{
+  "match_radius_diagonal_fraction": 0.015,
+  "summary": [
+    {
+      "group": "held-out historical catalog plans",
+      "mode": "auto",
+      "kind": "door",
+      "tp": 23,
+      "fp": 23,
+      "fn": 9,
+      "precision": 0.5,
+      "recall": 0.7188,
+      "f1": 0.5897
+    },
+    {
+      "group": "held-out historical catalog plans",
+      "mode": "auto",
+      "kind": "window",
+      "tp": 55,
+      "fp": 11,
+      "fn": 0,
+      "precision": 0.8333,
+      "recall": 1.0,
+      "f1": 0.9091
+    },
+    {
+      "group": "historical catalog development",
+      "mode": "auto",
+      "kind": "door",
+      "tp": 14,
+      "fp": 20,
+      "fn": 5,
+      "precision": 0.4118,
+      "recall": 0.7368,
+      "f1": 0.5283
+    },
+    {
+      "group": "historical catalog development",
+      "mode": "auto",
+      "kind": "window",
+      "tp": 26,
+      "fp": 8,
+      "fn": 0,
+      "precision": 0.7647,
+      "recall": 1.0,
+      "f1": 0.8667
+    }
+  ],
+  "plans": [
+    {
+      "plan": "radford-14",
+      "group": "historical catalog development",
+      "mode": "auto",
+      "enhancement_used": true,
+      "classes": {
+        "door": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 4,
+          "precision": 1.0,
+          "recall": 0.3333,
+          "f1": 0.5
+        },
+        "window": {
+          "tp": 8,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "predictions": [
+        {
+          "kind": "door",
+          "x": 396.1,
+          "y": 215.4,
+          "matched": true
+        },
+        {
+          "kind": "door",
+          "x": 513.1,
+          "y": 213.5,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 571.8,
+          "y": 420.4,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 354.1,
+          "y": 82.2,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 29.0,
+          "y": 363.1,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 570.5,
+          "y": 298.6,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 62.9,
+          "y": 661.5,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 64.7,
+          "y": 143.0,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 173.0,
+          "y": 805.1,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 440.8,
+          "y": 804.9,
+          "matched": true
+        }
+      ]
+    },
+    {
+      "plan": "radford-29",
+      "group": "held-out historical catalog plans",
+      "mode": "auto",
+      "enhancement_used": true,
+      "classes": {
+        "door": {
+          "tp": 4,
+          "fp": 5,
+          "fn": 5,
+          "precision": 0.4444,
+          "recall": 0.4444,
+          "f1": 0.4444
+        },
+        "window": {
+          "tp": 10,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "predictions": [
+        {
+          "kind": "door",
+          "x": 286.4,
+          "y": 498.7,
+          "matched": false
+        },
+        {
+          "kind": "door",
+          "x": 181.0,
+          "y": 576.9,
+          "matched": false
+        },
+        {
+          "kind": "door",
+          "x": 156.3,
+          "y": 483.7,
+          "matched": false
+        },
+        {
+          "kind": "door",
+          "x": 665.7,
+          "y": 806.4,
+          "matched": false
+        },
+        {
+          "kind": "door",
+          "x": 720.7,
+          "y": 769.0,
+          "matched": false
+        },
+        {
+          "kind": "door",
+          "x": 550.7,
+          "y": 435.4,
+          "matched": true
+        },
+        {
+          "kind": "door",
+          "x": 372.9,
+          "y": 246.8,
+          "matched": true
+        },
+        {
+          "kind": "door",
+          "x": 328.0,
+          "y": 580.7,
+          "matched": true
+        },
+        {
+          "kind": "door",
+          "x": 328.8,
+          "y": 384.8,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 74.2,
+          "y": 440.1,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 722.2,
+          "y": 529.2,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 477.4,
+          "y": 179.7,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 305.2,
+          "y": 145.0,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 75.9,
+          "y": 638.4,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 71.8,
+          "y": 309.1,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 726.6,
+          "y": 265.7,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 728.3,
+          "y": 724.8,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 168.0,
+          "y": 819.8,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 641.3,
+          "y": 814.3,
+          "matched": true
+        }
+      ]
+    },
+    {
+      "plan": "radford-47",
+      "group": "held-out historical catalog plans",
+      "mode": "auto",
+      "enhancement_used": true,
+      "classes": {
+        "door": {
+          "tp": 2,
+          "fp": 7,
+          "fn": 2,
+          "precision": 0.2222,
+          "recall": 0.5,
+          "f1": 0.3077
+        },
+        "window": {
+          "tp": 14,
+          "fp": 2,
+          "fn": 0,
+          "precision": 0.875,
+          "recall": 1.0,
+          "f1": 0.9333
+        }
+      },
+      "predictions": [
+        {
+          "kind": "door",
+          "x": 162.5,
+          "y": 482.1,
+          "matched": false
+        },
+        {
+          "kind": "door",
+          "x": 235.8,
+          "y": 482.1,
+          "matched": false
+        },
+        {
+          "kind": "door",
+          "x": 264.5,
+          "y": 501.2,
+          "matched": false
+        },
+        {
+          "kind": "door",
+          "x": 449.2,
+          "y": 238.3,
+          "matched": false
+        },
+        {
+          "kind": "door",
+          "x": 102.4,
+          "y": 438.9,
+          "matched": true
+        },
+        {
+          "kind": "door",
+          "x": 102.1,
+          "y": 546.7,
+          "matched": true
+        },
+        {
+          "kind": "door",
+          "x": 359.5,
+          "y": 242.0,
+          "matched": false
+        },
+        {
+          "kind": "door",
+          "x": 358.2,
+          "y": 615.3,
+          "matched": false
+        },
+        {
+          "kind": "door",
+          "x": 362.1,
+          "y": 667.2,
+          "matched": false
+        },
+        {
+          "kind": "window",
+          "x": 52.3,
+          "y": 490.9,
+          "matched": false
+        },
+        {
+          "kind": "window",
+          "x": 360.2,
+          "y": 831.7,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 438.3,
+          "y": 752.5,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 53.2,
+          "y": 665.5,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 129.7,
+          "y": 936.3,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 53.4,
+          "y": 277.1,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 52.6,
+          "y": 352.1,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 288.9,
+          "y": 936.8,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 697.6,
+          "y": 367.2,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 607.0,
+          "y": 752.6,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 642.0,
+          "y": 198.8,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 210.1,
+          "y": 936.9,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 107.9,
+          "y": 198.3,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 53.7,
+          "y": 820.8,
+          "matched": false
+        },
+        {
+          "kind": "window",
+          "x": 54.1,
+          "y": 742.0,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 695.5,
+          "y": 663.4,
+          "matched": true
+        }
+      ]
+    },
+    {
+      "plan": "radford-65",
+      "group": "held-out historical catalog plans",
+      "mode": "auto",
+      "enhancement_used": true,
+      "classes": {
+        "door": {
+          "tp": 6,
+          "fp": 0,
+          "fn": 2,
+          "precision": 1.0,
+          "recall": 0.75,
+          "f1": 0.8571
+        },
+        "window": {
+          "tp": 12,
+          "fp": 3,
+          "fn": 0,
+          "precision": 0.8,
+          "recall": 1.0,
+          "f1": 0.8889
+        }
+      },
+      "predictions": [
+        {
+          "kind": "door",
+          "x": 234.9,
+          "y": 271.9,
+          "matched": true
+        },
+        {
+          "kind": "door",
+          "x": 257.8,
+          "y": 361.1,
+          "matched": true
+        },
+        {
+          "kind": "door",
+          "x": 88.7,
+          "y": 550.4,
+          "matched": true
+        },
+        {
+          "kind": "door",
+          "x": 389.3,
+          "y": 589.7,
+          "matched": true
+        },
+        {
+          "kind": "door",
+          "x": 430.8,
+          "y": 549.7,
+          "matched": true
+        },
+        {
+          "kind": "door",
+          "x": 414.4,
+          "y": 627.4,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 504.4,
+          "y": 476.1,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 504.8,
+          "y": 588.3,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 51.4,
+          "y": 477.3,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 262.3,
+          "y": 775.0,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 304.2,
+          "y": 96.3,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 503.4,
+          "y": 212.9,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 433.3,
+          "y": 96.1,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 388.2,
+          "y": 689.3,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 504.2,
+          "y": 368.8,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 134.9,
+          "y": 255.0,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 96.6,
+          "y": 322.9,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 98.6,
+          "y": 629.4,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 504.0,
+          "y": 759.8,
+          "matched": false
+        },
+        {
+          "kind": "window",
+          "x": 135.1,
+          "y": 149.8,
+          "matched": false
+        },
+        {
+          "kind": "window",
+          "x": 177.2,
+          "y": 835.5,
+          "matched": false
+        }
+      ]
+    },
+    {
+      "plan": "stillwell-11",
+      "group": "historical catalog development",
+      "mode": "auto",
+      "enhancement_used": false,
+      "classes": {
+        "door": {
+          "tp": 12,
+          "fp": 20,
+          "fn": 1,
+          "precision": 0.375,
+          "recall": 0.9231,
+          "f1": 0.5333
+        },
+        "window": {
+          "tp": 18,
+          "fp": 8,
+          "fn": 0,
+          "precision": 0.6923,
+          "recall": 1.0,
+          "f1": 0.8182
+        }
+      },
+      "predictions": [
+        {
+          "kind": "door",
+          "x": 247.6,
+          "y": 427.2,
+          "matched": false
+        },
+        {
+          "kind": "door",
+          "x": 95.7,
+          "y": 286.8,
+          "matched": true
+        },
+        {
+          "kind": "door",
+          "x": 473.7,
+          "y": 217.6,
+          "matched": true
+        },
+        {
+          "kind": "door",
+          "x": 271.1,
+          "y": 861.1,
+          "matched": true
+        },
+        {
+          "kind": "door",
+          "x": 114.3,
+          "y": 647.9,
+          "matched": true
+        },
+        {
+          "kind": "door",
+          "x": 274.6,
+          "y": 511.0,
+          "matched": true
+        },
+        {
+          "kind": "door",
+          "x": 218.6,
+          "y": 713.4,
+          "matched": true
+        },
+        {
+          "kind": "door",
+          "x": 353.3,
+          "y": 323.9,
+          "matched": true
+        },
+        {
+          "kind": "door",
+          "x": 314.4,
+          "y": 215.7,
+          "matched": true
+        },
+        {
+          "kind": "door",
+          "x": 313.4,
+          "y": 428.3,
+          "matched": false
+        },
+        {
+          "kind": "door",
+          "x": 486.7,
+          "y": 430.9,
+          "matched": false
+        },
+        {
+          "kind": "door",
+          "x": 315.4,
+          "y": 288.9,
+          "matched": false
+        },
+        {
+          "kind": "door",
+          "x": 279.8,
+          "y": 308.5,
+          "matched": true
+        },
+        {
+          "kind": "door",
+          "x": 279.2,
+          "y": 340.0,
+          "matched": false
+        },
+        {
+          "kind": "door",
+          "x": 279.2,
+          "y": 252.2,
+          "matched": false
+        },
+        {
+          "kind": "door",
+          "x": 458.9,
+          "y": 430.9,
+          "matched": true
+        },
+        {
+          "kind": "door",
+          "x": 489.8,
+          "y": 97.7,
+          "matched": false
+        },
+        {
+          "kind": "door",
+          "x": 330.4,
+          "y": 948.3,
+          "matched": false
+        },
+        {
+          "kind": "door",
+          "x": 460.1,
+          "y": 97.7,
+          "matched": true
+        },
+        {
+          "kind": "door",
+          "x": 289.5,
+          "y": 355.6,
+          "matched": false
+        },
+        {
+          "kind": "door",
+          "x": 292.1,
+          "y": 947.1,
+          "matched": true
+        },
+        {
+          "kind": "door",
+          "x": 376.0,
+          "y": 298.8,
+          "matched": false
+        },
+        {
+          "kind": "door",
+          "x": 483.0,
+          "y": 694.2,
+          "matched": false
+        },
+        {
+          "kind": "door",
+          "x": 328.6,
+          "y": 693.6,
+          "matched": false
+        },
+        {
+          "kind": "door",
+          "x": 329.2,
+          "y": 665.2,
+          "matched": false
+        },
+        {
+          "kind": "door",
+          "x": 273.6,
+          "y": 412.4,
+          "matched": false
+        },
+        {
+          "kind": "door",
+          "x": 274.6,
+          "y": 391.5,
+          "matched": false
+        },
+        {
+          "kind": "door",
+          "x": 210.9,
+          "y": 356.6,
+          "matched": false
+        },
+        {
+          "kind": "door",
+          "x": 219.9,
+          "y": 372.8,
+          "matched": false
+        },
+        {
+          "kind": "door",
+          "x": 539.2,
+          "y": 780.2,
+          "matched": false
+        },
+        {
+          "kind": "door",
+          "x": 482.5,
+          "y": 864.6,
+          "matched": false
+        },
+        {
+          "kind": "door",
+          "x": 445.3,
+          "y": 399.4,
+          "matched": false
+        },
+        {
+          "kind": "window",
+          "x": 492.9,
+          "y": 950.1,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 536.7,
+          "y": 906.3,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 59.3,
+          "y": 563.8,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 108.7,
+          "y": 944.6,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 58.1,
+          "y": 775.8,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 59.3,
+          "y": 506.9,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 541.6,
+          "y": 306.0,
+          "matched": false
+        },
+        {
+          "kind": "window",
+          "x": 540.4,
+          "y": 255.3,
+          "matched": false
+        },
+        {
+          "kind": "window",
+          "x": 58.7,
+          "y": 984.1,
+          "matched": false
+        },
+        {
+          "kind": "window",
+          "x": 214.9,
+          "y": 94.6,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 437.3,
+          "y": 949.5,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 542.9,
+          "y": 159.5,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 538.6,
+          "y": 613.2,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 355.1,
+          "y": 95.8,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 61.8,
+          "y": 250.4,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 539.2,
+          "y": 728.8,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 381.7,
+          "y": 949.5,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 218.6,
+          "y": 945.8,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 536.7,
+          "y": 558.8,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 537.9,
+          "y": 500.1,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 163.7,
+          "y": 945.8,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 532.2,
+          "y": 986.1,
+          "matched": false
+        },
+        {
+          "kind": "window",
+          "x": 499.6,
+          "y": 27.8,
+          "matched": false
+        },
+        {
+          "kind": "window",
+          "x": 505.4,
+          "y": 683.3,
+          "matched": false
+        },
+        {
+          "kind": "window",
+          "x": 482.5,
+          "y": 93.6,
+          "matched": false
+        },
+        {
+          "kind": "window",
+          "x": 547.8,
+          "y": 67.4,
+          "matched": false
+        }
+      ]
+    },
+    {
+      "plan": "stillwell-38",
+      "group": "held-out historical catalog plans",
+      "mode": "auto",
+      "enhancement_used": false,
+      "classes": {
+        "door": {
+          "tp": 11,
+          "fp": 11,
+          "fn": 0,
+          "precision": 0.5,
+          "recall": 1.0,
+          "f1": 0.6667
+        },
+        "window": {
+          "tp": 19,
+          "fp": 6,
+          "fn": 0,
+          "precision": 0.76,
+          "recall": 1.0,
+          "f1": 0.8636
+        }
+      },
+      "predictions": [
+        {
+          "kind": "door",
+          "x": 167.4,
+          "y": 557.0,
+          "matched": true
+        },
+        {
+          "kind": "door",
+          "x": 304.4,
+          "y": 557.0,
+          "matched": true
+        },
+        {
+          "kind": "door",
+          "x": 342.0,
+          "y": 513.9,
+          "matched": true
+        },
+        {
+          "kind": "door",
+          "x": 167.0,
+          "y": 751.0,
+          "matched": true
+        },
+        {
+          "kind": "door",
+          "x": 340.9,
+          "y": 794.9,
+          "matched": true
+        },
+        {
+          "kind": "door",
+          "x": 550.8,
+          "y": 346.1,
+          "matched": true
+        },
+        {
+          "kind": "door",
+          "x": 304.8,
+          "y": 753.1,
+          "matched": true
+        },
+        {
+          "kind": "door",
+          "x": 341.5,
+          "y": 224.6,
+          "matched": true
+        },
+        {
+          "kind": "door",
+          "x": 340.9,
+          "y": 931.4,
+          "matched": false
+        },
+        {
+          "kind": "door",
+          "x": 371.2,
+          "y": 876.4,
+          "matched": false
+        },
+        {
+          "kind": "door",
+          "x": 419.0,
+          "y": 876.0,
+          "matched": true
+        },
+        {
+          "kind": "door",
+          "x": 342.3,
+          "y": 962.0,
+          "matched": true
+        },
+        {
+          "kind": "door",
+          "x": 566.8,
+          "y": 268.8,
+          "matched": false
+        },
+        {
+          "kind": "door",
+          "x": 290.1,
+          "y": 201.2,
+          "matched": false
+        },
+        {
+          "kind": "door",
+          "x": 407.7,
+          "y": 588.1,
+          "matched": false
+        },
+        {
+          "kind": "door",
+          "x": 540.3,
+          "y": 577.0,
+          "matched": false
+        },
+        {
+          "kind": "door",
+          "x": 512.3,
+          "y": 369.5,
+          "matched": false
+        },
+        {
+          "kind": "door",
+          "x": 232.4,
+          "y": 152.5,
+          "matched": true
+        },
+        {
+          "kind": "door",
+          "x": 270.7,
+          "y": 151.1,
+          "matched": false
+        },
+        {
+          "kind": "door",
+          "x": 622.4,
+          "y": 715.5,
+          "matched": false
+        },
+        {
+          "kind": "door",
+          "x": 516.8,
+          "y": 318.9,
+          "matched": false
+        },
+        {
+          "kind": "door",
+          "x": 383.8,
+          "y": 316.1,
+          "matched": false
+        },
+        {
+          "kind": "window",
+          "x": 99.5,
+          "y": 791.4,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 100.2,
+          "y": 507.6,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 420.6,
+          "y": 151.1,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 100.2,
+          "y": 716.2,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 100.2,
+          "y": 213.8,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 99.5,
+          "y": 319.6,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 99.5,
+          "y": 587.4,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 151.7,
+          "y": 1021.2,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 591.8,
+          "y": 527.1,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 592.5,
+          "y": 405.9,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 545.9,
+          "y": 151.8,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 171.2,
+          "y": 149.0,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 288.4,
+          "y": 1023.3,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 591.8,
+          "y": 465.8,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 633.6,
+          "y": 836.0,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 243.5,
+          "y": 1021.9,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 197.6,
+          "y": 1021.9,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 630.1,
+          "y": 632.7,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 534.1,
+          "y": 876.4,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 246.0,
+          "y": 685.1,
+          "matched": false
+        },
+        {
+          "kind": "window",
+          "x": 247.1,
+          "y": 87.6,
+          "matched": false
+        },
+        {
+          "kind": "window",
+          "x": 522.4,
+          "y": 587.4,
+          "matched": false
+        },
+        {
+          "kind": "window",
+          "x": 196.9,
+          "y": 698.8,
+          "matched": false
+        },
+        {
+          "kind": "window",
+          "x": 199.0,
+          "y": 650.8,
+          "matched": false
+        },
+        {
+          "kind": "window",
+          "x": 413.0,
+          "y": 349.5,
+          "matched": false
+        }
+      ]
+    }
+  ]
+}

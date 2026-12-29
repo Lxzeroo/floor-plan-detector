@@ -251,8 +251,8 @@ const openingDetector = (() => {
     });
   }
 
-  async function scanSketch(image, isActive, onProgress) {
-    const { canvas, sourcePoint, digital, deskewed } = sketchImage.prepare(image);
+  async function scanSketch(image, prepared, isActive, onProgress) {
+    const { canvas, sourcePoint, digital, deskewed } = prepared;
     // Four complementary views are enough to confirm windows. Extra orientations
     // give rotated and partly occluded door swings a second chance to agree.
     const passes = [
@@ -261,7 +261,7 @@ const openingDetector = (() => {
     ];
     const views = [];
     for (const [index, [orientation, resolution]] of passes.entries()) {
-      if (!isActive()) return [];
+      if (!isActive()) return { suggestions: [] };
       onProgress?.(index + 1, passes.length);
       const { raster, position } = transformView(digital, orientation);
       const originalPoint = (x, y) => {
@@ -271,7 +271,7 @@ const openingDetector = (() => {
       const result = await scanRaster(raster, isActive, resolution);
       views.push(result.map(item => sketchImage.toOriginal(item, originalPoint, image)).filter(Boolean));
     }
-    if (!isActive()) return [];
+    if (!isActive()) return { suggestions: [] };
     const diagonal = Math.hypot(image.width, image.height);
     const agreedWindows = clusters(views.slice(0, 4), 'window', diagonal * .013).filter(item =>
       item.votes >= 4 && item.confidence >= .85 && aspect(item) >= 1.5);
@@ -318,14 +318,28 @@ const openingDetector = (() => {
     // when the stronger agreement rule would leave the review queue empty.
     const windows = agreedWindows.length ? agreedWindows : views[0].filter(item => item.kind === 'window' &&
       item.confidence >= .72 && aspect(item) >= 1.5 && !doors.some(door => near(item, door, .013)));
-    return [...doors, ...windows].map(({ kind, x, y, bounds }) => ({ kind, x, y, bounds: bounds.map((value, index) =>
-      Math.max(0, Math.min(value, index % 2 === 0 ? image.width : image.height))) }));
+    const suggestions = [...doors, ...windows].map(({ kind, x, y, bounds }) => ({
+      kind, x, y, bounds: bounds.map((value, index) =>
+        Math.max(0, Math.min(value, index % 2 === 0 ? image.width : image.height))),
+    }));
+    return { suggestions, swingAgreement: swings.length + pairs.length >= 5 && agreedWindows.length >= 4 };
   }
 
   async function scan(image, isActive, mode = 'auto', onProgress) {
-    const enhanced = mode === 'sketch' || (mode === 'auto' && sketchImage.looksPhotographed(image));
-    const suggestions = enhanced ? await scanSketch(image, isActive, onProgress) : await scanRaster(image, isActive);
-    return { enhanced, suggestions };
+    const paper = mode === 'original' ? { enhanced: false, printed: false } : sketchImage.paperProfile(image);
+    const enhanced = mode === 'sketch' || paper.enhanced;
+    const prepared = enhanced || paper.printed ? sketchImage.prepare(image) : null;
+    const { suggestions, swingAgreement } = enhanced
+      ? await scanSketch(image, prepared, isActive, onProgress)
+      : { suggestions: await scanRaster(image, isActive) };
+    if (!isActive() || !paper.printed || swingAgreement) return { enhanced, suggestions };
+    const { canvas, sourcePoint } = prepared;
+    const candidates = wallOpenings.scan(canvas).map(item => sketchImage.toOriginal(item, sourcePoint, image)).filter(Boolean);
+    const revised = wallOpenings.refine(suggestions, candidates, image, paper);
+    return {
+      enhanced: enhanced || revised !== suggestions,
+      suggestions: revised.map(({ kind, x, y, bounds }) => ({ kind, x, y, bounds })),
+    };
   }
 
   return { scan };

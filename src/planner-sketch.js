@@ -52,18 +52,25 @@ const sketchImage = (() => {
     return data;
   }
 
-  function looksPhotographed(image) {
+  function paperProfile(image) {
     const preview = rasterize(image, 192);
     const { width, height } = preview;
     const { data } = preview.getContext('2d').getImageData(0, 0, width, height);
     const gray = grayscale(data);
     const levels = paperSamples(gray, width, height, 8, 8).sort();
     let tinted = 0;
+    let warm = 0;
     for (let i = 0; i < gray.length; i++) {
       const [r, g, b] = [data[4 * i], data[4 * i + 1], data[4 * i + 2]];
       if (gray[i] > 170 && Math.max(r, g, b) - Math.min(r, g, b) > 25) tinted++;
+      if (gray[i] > 190 && r - b > 5 && g - b > 4) warm++;
     }
-    return levels[32] < 237 || (levels[52] - levels[12] > 20 && levels[12] < 227) || tinted / gray.length > .24;
+    const tintedPaper = tinted / gray.length > .24;
+    return {
+      enhanced: levels[32] < 237 || (levels[52] - levels[12] > 20 && levels[12] < 227) || tintedPaper,
+      printed: levels[32] < 252 || tintedPaper || warm / gray.length > .16,
+      tinted: tintedPaper,
+    };
   }
 
   function normalize(canvas) {
@@ -345,5 +352,5 @@ const sketchImage = (() => {
     return { ...suggestion, x, y, bounds };
   }
 
-  return { looksPhotographed, prepare, findSwingDoors, toOriginal };
+  return { paperProfile, prepare, findSwingDoors, toOriginal };
 })();
