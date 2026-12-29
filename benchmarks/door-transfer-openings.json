@@ -1,0 +1,61 @@
+{
+  "match_radius_diagonal_fraction": 0.015,
+  "plans": [
+    {
+      "id": "radford-18",
+      "group": "historic catalog doors",
+      "path": "benchmarks/inputs/radford-18-plan.jpg",
+      "door": [[558, 110], [610, 110], [523, 201], [400, 265], [496, 267], [648, 404], [647, 465], [614, 510], [282, 552]],
+      "source": "https://archive.org/details/radfordsartistic00radf/page/n18/mode/1up",
+      "credit": "Radford, Design 6001-B, first floor. 1908. Public domain. Cropped to one floor."
+    },
+    {
+      "id": "radford-33",
+      "group": "historic catalog doors",
+      "path": "benchmarks/inputs/radford-33-plan.jpg",
+      "door": [[430, 194], [509, 249], [395, 358], [359, 434], [275, 463], [428, 409], [537, 464], [537, 568], [315, 515], [314, 646], [190, 693], [312, 732], [367, 795]],
+      "source": "https://archive.org/details/radfordsartistic00radf/page/n33/mode/1up",
+      "credit": "Radford, Design 6061-B. 1908. Public domain. Cropped to one floor."
+    },
+    {
+      "id": "radford-56",
+      "group": "historic catalog doors",
+      "path": "benchmarks/inputs/radford-56-plan.jpg",
+      "door": [[155, 159], [323, 200], [290, 247], [222, 453], [224, 522], [217, 754]],
+      "source": "https://archive.org/details/radfordsartistic00radf/page/n56/mode/1up",
+      "credit": "Radford, Design 5049, first floor. 1908. Public domain. Cropped to one floor."
+    },
+    {
+      "id": "radford-72",
+      "group": "historic catalog doors",
+      "path": "benchmarks/inputs/radford-72-plan.jpg",
+      "door": [[120, 161], [311, 294], [314, 375], [454, 329], [363, 416], [455, 418], [587, 420], [278, 845]],
+      "source": "https://archive.org/details/radfordsartistic00radf/page/n72/mode/1up",
+      "credit": "Radford, Design 5123. 1908. Public domain. Cropped to one floor."
+    },
+    {
+      "id": "stillwell-14",
+      "group": "historic catalog doors",
+      "path": "benchmarks/inputs/stillwell-14-plan.jpg",
+      "door": [[447, 97], [414, 122], [445, 190], [295, 252], [253, 306], [255, 431], [294, 542], [253, 638], [192, 682], [90, 637], [294, 768], [338, 887], [488, 359]],
+      "source": "https://archive.org/details/EWStillwellWestCoastBungalows0001/page/n14/mode/1up",
+      "credit": "Stillwell, Design W-811. 1913. Public domain. Cropped to one floor."
+    },
+    {
+      "id": "stillwell-45",
+      "group": "historic catalog doors",
+      "path": "benchmarks/inputs/stillwell-45-plan.jpg",
+      "door": [[710, 138], [592, 157], [326, 239], [364, 296], [439, 298], [652, 298], [465, 543], [401, 576], [531, 577], [465, 680], [401, 732], [332, 774]],
+      "source": "https://archive.org/details/EWStillwellWestCoastBungalows0001/page/n45/mode/1up",
+      "credit": "Stillwell, Design W-842. 1913. Public domain. Cropped to one floor."
+    },
+    {
+      "id": "carpenter-1912",
+      "group": "dense historic construction drawing",
+      "path": "benchmarks/inputs/carpenter-1912-plan.jpg",
+      "door": [[117, 134], [91, 255], [174, 252], [438, 111], [598, 136], [413, 314], [454, 345], [448, 492], [269, 459], [208, 480], [337, 459], [145, 520], [413, 529], [377, 619], [211, 802], [529, 805], [550, 1005], [541, 1099], [263, 1098]],
+      "source": "https://www.usmodernist.org/AB/AB-1912-03.pdf#page=31",
+      "credit": "American Carpenter and Builder, March 1912, p. 63. Brick bungalow first-floor plan. 1912. Public domain. Cropped to one floor."
+    }
+  ]
+}

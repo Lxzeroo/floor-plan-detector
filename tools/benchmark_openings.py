@@ -51,7 +51,7 @@ def scores(tp, fp, fn):
     }
 
 
-def measure(labels, modes, executable, app):
+def measure(labels, modes, executable, app, kinds=KINDS):
     totals = defaultdict(lambda: [0, 0, 0])
     results = []
     with sync_playwright() as playwright:
@@ -75,7 +75,7 @@ def measure(labels, modes, executable, app):
                 }''', {'url': image_url, 'mode': mode})
                 record = {'plan': plan['id'], 'group': plan['group'], 'mode': mode,
                           'enhancement_used': scan['enhanced'], 'classes': {}, 'predictions': []}
-                for kind in KINDS:
+                for kind in kinds:
                     expected = [(x * width / original_width, y * height / original_height) for x, y in plan[kind]]
                     predictions = [item for item in scan['suggestions'] if item['kind'] == kind]
                     positions = [(item['x'] * width / scan['width'], item['y'] * height / scan['height']) for item in predictions]
@@ -100,12 +100,18 @@ def measure(labels, modes, executable, app):
 def main():
     parser = argparse.ArgumentParser(description='Measure door and window detection in offline Chrome.')
     parser.add_argument('--mode', choices=MODES, action='append', help='Defaults to the digital baseline and Auto.')
+    parser.add_argument('--kind', choices=KINDS, help='Score just one class. Defaults to both doors and windows.')
     parser.add_argument('--labels', type=Path, default=LABELS)
     parser.add_argument('--app', type=Path, default=APP, help='Use an earlier generated HTML file for comparisons.')
     parser.add_argument('--output', type=Path, default=ROOT / 'benchmarks' / 'results.json')
     args = parser.parse_args()
     labels = json.loads(args.labels.read_text(encoding='utf-8'))
-    results = measure(labels, args.mode or ('original', 'auto'), os.environ.get('PLANNER_CHROME'), args.app)
+    kinds = (args.kind,) if args.kind else KINDS
+    for plan in labels['plans']:
+        for kind in kinds:
+            if kind not in plan:
+                parser.error(f"{plan['id']} has no {kind} labels. Use --kind for a single-class benchmark.")
+    results = measure(labels, args.mode or ('original', 'auto'), os.environ.get('PLANNER_CHROME'), args.app, kinds)
     args.output.write_text(json.dumps(results, indent=2) + '\n', encoding='utf-8')
 
 

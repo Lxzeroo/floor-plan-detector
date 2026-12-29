@@ -332,10 +332,12 @@ const openingDetector = (() => {
     const { suggestions, swingAgreement } = enhanced
       ? await scanSketch(image, prepared, isActive, onProgress)
       : { suggestions: await scanRaster(image, isActive) };
-    if (!isActive() || !paper.printed || swingAgreement) return { enhanced, suggestions };
+    // Colored room fills can resemble ink strokes after paper normalization.
+    // Keep the multi-view result when visible swing arcs already agree.
+    if (!isActive() || !paper.printed || (swingAgreement && paper.colorAnnotations)) return { enhanced, suggestions };
     const { canvas, sourcePoint } = prepared;
     const candidates = wallOpenings.scan(canvas).map(item => sketchImage.toOriginal(item, sourcePoint, image)).filter(Boolean);
-    const revised = wallOpenings.refine(suggestions, candidates, image, paper);
+    const revised = wallOpenings.refine(suggestions, candidates, image, paper, swingAgreement);
     return {
       enhanced: enhanced || revised !== suggestions,
       suggestions: revised.map(({ kind, x, y, bounds }) => ({ kind, x, y, bounds })),

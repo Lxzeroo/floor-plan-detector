@@ -11,11 +11,13 @@ const wallOpenings = (() => {
     ctx.drawImage(canvas, 0, 0, raster.width, raster.height);
     const pixels = ctx.getImageData(0, 0, raster.width, raster.height).data;
     const ink = new Uint8Array(raster.width * raster.height);
+    const strokes = new Uint8Array(ink.length);
     for (let i = 0; i < ink.length; i++) {
       const level = pixels[i * 4];
       ink[i] = level < 40 ? 2 : level < 100 ? 1 : 0;
+      strokes[i] = level < 139;
     }
-    return { width: raster.width, height: raster.height, scale, ink };
+    return { width: raster.width, height: raster.height, scale, ink, strokes };
   }
 
   function tracks(ink, width, y, left, right, half) {
@@ -61,7 +63,77 @@ const wallOpenings = (() => {
     return best;
   }
 
-  function findGaps(ink, width, height, scale, vertical) {
+  const leafSlopes = Array.from({ length: 22 }, (_, i) => .34 + .051 * i);
+
+  function straightLeaf(strokes, width, height, y, left, right) {
+    // Sample the stem from a jamb into the opening. Compare shorter and longer
+    // traces and penalize neighboring ink from lettering, walls, and hatching.
+    const gap = right - left;
+    const steps = Array.from({ length: 17 }, (_, i) => gap * (.09 + i * .63 / 16));
+    let best = 0;
+    for (const [jamb, direction] of [[left, 1], [right, -1]]) {
+      const columns = steps.map(step => Math.round(jamb + direction * step));
+      for (const sign of [1, -1]) {
+        for (const slope of leafSlopes) {
+          const rows = steps.map(step => Math.round(y + sign * slope * step));
+          for (let shift = -5; shift <= 5; shift++) {
+            let hits = 0;
+            let first = 0;
+            let last = 0;
+            let shortHits = 0;
+            let spill = 0;
+            let shortSpill = 0;
+            for (let i = 0; i < steps.length; i++) {
+              const row = rows[i] + shift;
+              if (row < 4 || row >= height - 4) continue;
+              const at = row * width + columns[i];
+              const hit = strokes[at - width] || strokes[at] || strokes[at + width];
+              const sideInk = strokes[at - 4 * width] + strokes[at + 4 * width];
+              hits += hit;
+              spill += sideInk;
+              if (i < 5) first += hit;
+              if (i >= 12) last += hit;
+              if (i < 13) {
+                shortHits += hit;
+                shortSpill += sideInk;
+              }
+            }
+            const full = .69 * hits / 17 + .14 * first / 5 + .17 * last / 5 - .48 * spill / 34;
+            const short = .79 * shortHits / 13 + .16 * first / 5 - .54 * shortSpill / 26 - .04;
+            best = Math.max(best, full, short);
+          }
+        }
+      }
+    }
+    return best;
+  }
+
+  function stairTreads(strokes, width, height, row, left, right) {
+    const gap = right - left;
+    const from = left + Math.round(gap * .20);
+    const to = right - Math.round(gap * .20);
+    for (const side of [-1, 1]) {
+      let previous = -5;
+      let previousSpacing = 0;
+      let repeated = 0;
+      for (let offset = 9; offset < gap * 1.6; offset++) {
+        const y = row + side * offset;
+        if (y < 0 || y >= height) break;
+        let ink = 0;
+        for (let x = from; x < to; x++) ink += strokes[y * width + x];
+        if (ink < (to - from) * .82) continue;
+        const spacing = offset - previous;
+        previous = offset;
+        if (spacing < 5) continue;
+        repeated = previousSpacing && Math.abs(spacing - previousSpacing) <= previousSpacing * .32 ? repeated + 1 : 1;
+        if (repeated >= 3) return true;
+        previousSpacing = spacing;
+      }
+    }
+    return false;
+  }
+
+  function findGaps(ink, strokes, width, height, scale, vertical) {
     const solid = new Uint32Array(width * (height + 1));
     for (let i = 0; i < ink.length; i++) solid[i + width] = solid[i] + (ink[i] === 2);
     const found = [];
@@ -114,7 +186,10 @@ const wallOpenings = (() => {
             const score = Math.min(anchor, 28) / 28 + Math.min(thickness, 10) / 10 + leaf / 7 - density;
             const widerTrack = gap >= 75 && row >= half + 9 && row < height - half - 9
               ? tracks(ink, width, row, from, to, half + 7).strongest : trace.strongest;
-            found.push({ ...location, kind: 'door', score, leaf, widerTrack });
+            const straight = gap >= 30 && gap <= 115
+              ? straightLeaf(strokes, width, height, row, gapStart, right) : 0;
+            const treads = straight >= .73 && stairTreads(strokes, width, height, row, gapStart, right);
+            found.push({ ...location, kind: 'door', score, leaf, widerTrack, straight, treads });
           }
         }
       }
@@ -123,12 +198,19 @@ const wallOpenings = (() => {
   }
 
   function scan(canvas) {
-    const { ink, width, height, scale } = readWalls(canvas);
+    const { ink, strokes, width, height, scale } = readWalls(canvas);
     const transposed = new Uint8Array(ink.length);
+    const transposedStrokes = new Uint8Array(ink.length);
     for (let y = 0; y < height; y++) {
-      for (let x = 0; x < width; x++) transposed[x * height + y] = ink[y * width + x];
+      for (let x = 0; x < width; x++) {
+        transposed[x * height + y] = ink[y * width + x];
+        transposedStrokes[x * height + y] = strokes[y * width + x];
+      }
     }
-    return [...findGaps(ink, width, height, scale, false), ...findGaps(transposed, height, width, scale, true)];
+    return [
+      ...findGaps(ink, strokes, width, height, scale, false),
+      ...findGaps(transposed, transposedStrokes, height, width, scale, true),
+    ];
   }
 
   function distinct(items, radius) {
@@ -139,7 +221,12 @@ const wallOpenings = (() => {
     return unique;
   }
 
-  function refine(suggestions, wallCandidates, image, paper) {
+  function typicalGap(items) {
+    const widths = items.map(item => item.gap).sort((a, b) => a - b);
+    return widths[Math.floor(widths.length / 2)];
+  }
+
+  function refine(suggestions, wallCandidates, image, paper, swingAgreement) {
     const diagonal = Math.hypot(image.width, image.height);
     const near = (a, b, fraction = .017) => distance(a, b) < diagonal * fraction;
     const supporting = (item, candidates) => candidates.some(candidate => near(item, candidate));
@@ -152,9 +239,25 @@ const wallOpenings = (() => {
       .sort((a, b) => b.score - a.score), diagonal * .019);
 
     // Printed catalogs use thick solid jambs with parallel window strokes.
-    if (catalogTracks.length >= 5 && supportedWindows.length >= 4 && paper.printed) {
-      const reviewWindows = distinct([...supportedWindows, ...catalogTracks.filter(item =>
+    if (catalogTracks.length >= 5 && supportedWindows.length >= 4) {
+      const reviewWindows = swingAgreement ? windows : distinct([...supportedWindows, ...catalogTracks.filter(item =>
         item.anchor >= 8 && item.gap < 100 && item.score >= 1.78)], diagonal * .019);
+      const leafRank = item => item.straight + .002 * Math.min(25, item.anchor);
+      const angled = gaps.filter(item => item.straight >= .73 && !item.treads &&
+        ![...windows, ...reviewWindows].some(window => near(window, item, .024)));
+      angled.sort((a, b) => leafRank(b) - leafRank(a));
+      const strong = distinct(angled.filter(item => item.straight >= .83), diagonal * .019);
+      // Repeated leaf symbols across a sheet distinguish this drafting convention
+      // from plans that use round swings or draw doorways as bare wall gaps.
+      if (strong.length >= 3 && (!swingAgreement || strong.length >= doors.length * .65)) {
+        const typical = typicalGap(strong);
+        const normalWidth = item => item.gap >= typical * .65 && item.gap <= typical * 1.38;
+        const corroborated = angled.filter(item => item.trace.lines === 0 &&
+          doors.some(door => near(door, item, .019)));
+        const reviewDoors = distinct([...strong, ...corroborated].filter(normalWidth), diagonal * .019);
+        return [...reviewDoors, ...reviewWindows];
+      }
+      if (swingAgreement) return suggestions;
       const supportedDoors = [];
       for (const door of doors) {
         let closest = null;
@@ -169,12 +272,17 @@ const wallOpenings = (() => {
         if (item.leaf < 6 && !(item.gap <= 72 && item.anchor >= 17 && item.trace.lines === 0)) return false;
         return !reviewWindows.some(window => near(window, item, .020));
       }).sort((a, b) => b.score - a.score);
-      return [...distinct([...supportedDoors, ...newDoors], diagonal * .019), ...reviewWindows];
+      const unique = distinct([...supportedDoors, ...newDoors], diagonal * .019);
+      if (supportedDoors.length < 7) return [...unique, ...reviewWindows];
+      const typical = typicalGap(distinct(supportedDoors, diagonal * .019));
+      const consistent = unique.filter(item => item.gap >= typical * .79 &&
+        (item.gap <= typical * 1.34 || (item.gap <= typical * 2.1 && item.anchor >= 17 && item.trace.lines === 0)));
+      return [...consistent, ...reviewWindows];
     }
 
     // On strongly tinted sheets, favor coherent spans when the model returns
     // scattered window suggestions along hatched wall strokes.
-    if (paper.tinted && windows.length > 5 && supportedWindows.length < windows.length * .6) {
+    if (!swingAgreement && paper.tinted && windows.length > 5 && supportedWindows.length < windows.length * .6) {
       const outside = item => {
         const across = item.vertical ? image.width : image.height;
         const coordinate = item.vertical ? item.x : item.y;

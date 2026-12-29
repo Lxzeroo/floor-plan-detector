@@ -22,6 +22,10 @@ A browser app that detects doors and windows in digital floor plans and photogra
 
 ![Guimard's ground-floor drawing with five door and two window suggestions awaiting review](demo/archival-review.png)
 
+**1908 Radford catalog plan.** Auto scan found all four labeled doors in Design 5087, with no extra door suggestions. [Try the same plan](benchmarks/inputs/radford-47-plan.jpg).
+
+![Radford Design 5087 with four door markers awaiting review](demo/catalog-door-review.png)
+
 **Blocked-exit drill.** After the West exit is blocked, the route from the food hall switches to the East exit.
 
 ![Ground-floor mall map with the West exit blocked and the route to the East exit highlighted](demo/route-drill.png)
@@ -29,6 +33,37 @@ A browser app that detects doors and windows in digital floor plans and photogra
 ## Detection accuracy
 
 Each suggestion is matched at most once to a manually labeled opening of the same type, within 1.5% of the image diagonal. F1 balances precision (the share of suggestions that match) and recall (the share of labeled openings found). The tables count only automatic suggestions before any corrections.
+
+### Historical door detection update
+
+The detector traces short diagonal door leaves from their jambs and uses repeated stair treads and typical opening widths to reject lookalikes. Radford Designs 9090-B and 5087 were used to develop the changes after they scored lowest for doors in the previous historical benchmark.
+
+The new door-only benchmark uses six previously untested catalog plans from Radford and Stillwell and a densely annotated brick bungalow drawing from the March 1912 issue of American Carpenter and Builder. Door centers were labeled before running the new detector. See the [benchmark annotations and source plates](benchmarks/door-transfer-openings.json) and [construction drawing](https://www.usmodernist.org/AB/AB-1912-03.pdf#page=31).
+
+| Development plan | Previous door F1 | Current door F1 | Matched | Extra | Missed |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Radford 9090-B | 44.4% | **100.0%** | 9 | 0 | 0 |
+| Radford 5087, first floor | 37.5% | **100.0%** | 4 | 0 | 0 |
+
+| Fresh plans | Previous door F1 | Current door F1 | Matched | Extra | Missed | Precision | Recall |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Six catalog plans | 80.0% | **81.6%** | 51 | 13 | 10 | 79.7% | 83.6% |
+| Dense construction drawing | 20.0% | **20.0%** | 4 | 17 | 15 | 19.1% | 21.1% |
+| All seven plans | 66.3% | **66.7%** | 55 | 30 | 25 | 64.7% | 68.8% |
+
+| Fresh plan | Previous door F1 | Current door F1 |
+| --- | ---: | ---: |
+| Radford 6001-B | 47.1% | 63.2% |
+| Radford 6061-B | 86.7% | 85.7% |
+| Radford 5049 | 85.7% | 100.0% |
+| Radford 5123 | 70.6% | 93.3% |
+| Stillwell W-811 | 81.2% | 61.5% |
+| Stillwell W-842 | 96.0% | 96.0% |
+| Brick bungalow, American Carpenter and Builder | 20.0% | 20.0% |
+
+The catalog update removed seven extra suggestions and missed three more doors in total. Stillwell W-811 had the largest decline. The detector found four of 19 labeled doors in the dense drawing.
+
+See the [two development scans](benchmarks/door-focus-results.json), [fresh test predictions](benchmarks/door-transfer-results.json), and [previous predictions](benchmarks/door-transfer-baseline.json) from [release `b9102f1`](https://github.com/Lxzeroo/floor-plan-detector/tree/b9102f102c94db8c25f5940795f7f70a05f7475e).
 
 ### Original development benchmark
 
@@ -45,13 +80,13 @@ The original benchmark contains a fictional digital mall plan and two published 
 
 Multi-view Auto found 2 of 2 doors and 2 of 2 windows on the grid-paper photo, with zero extras. On the historic bungalow drawing it found 11 of 14 doors and 14 of 18 windows, with two extra door suggestions. Both Digital and Auto found all 10 doors and 8 windows in the digital mall PNG, with zero extras.
 
-The archival update reproduced the same Auto predictions on all three original examples.
+Both archival updates reproduced the same Auto predictions on all three original examples.
 
 See the [reference annotations](benchmarks/openings.json), [per-image predictions and scores](benchmarks/results.json), and [previous Auto results](https://github.com/Lxzeroo/floor-plan-detector/blob/a443ee7e7c43fb880405594c2d1f564f6effa994/benchmarks/results.json). The included sketch photo and its screenshot credit [hfrun / PixCAD](https://huggingface.co/datasets/hfrun/floorplan-sketch-to-dxf-samples) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The historic bungalow drawing is by Ernest Geldart and comes from [The Metropolitan Museum of Art](https://www.metmuseum.org/art/collection/search/363679), [CC0](https://commons.wikimedia.org/wiki/File:Bungalow_drawing_--_Floor_Plan_MET_DP804276.jpg). The benchmark copies were resized or re-encoded.
 
 ### Historical hand-drafted plans
 
-The archival update uses dark wall segments, clear gaps, parallel window strokes, and angled door leaf marks as additional evidence for opening suggestions. Six catalog plans were cropped from the scanned 1908 Radford and 1913 Stillwell publications. Two plans were used to develop the checks. The other four were manually labeled before evaluation and held out from tuning. A continuous bank of glazing is one window unless a wall segment separates the units. The labels exclude open arches, cabinet fronts, and unreadable marks. This benchmark covers one cropped floor per image.
+The first archival update used dark wall segments, clear gaps, parallel window strokes, and angled door leaf marks as additional evidence for opening suggestions. Six catalog plans were cropped from the scanned 1908 Radford and 1913 Stillwell publications. Two plans were used to develop that release. The other four were manually labeled before evaluation and held out for that release. Radford 9090-B and 5087 later became development examples for the door update above. A continuous bank of glazing is one window unless a wall segment separates the units. The labels exclude open arches, cabinet fronts, and unreadable marks. This benchmark covers one cropped floor per image.
 
 | Held-out plans | Symbol | Matched | Extra | Missed | Precision | Recall | F1 |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -109,6 +144,7 @@ python tests/smoke_planner_sketch.py
 python tools/benchmark_openings.py
 python tools/benchmark_openings.py --labels benchmarks/holdout-openings.json --mode auto --output benchmarks/holdout-results.json
 python tools/benchmark_openings.py --labels benchmarks/archival-catalog-openings.json --mode auto --output benchmarks/archival-catalog-results.json
+python tools/benchmark_openings.py --labels benchmarks/door-transfer-openings.json --kind door --mode auto --output benchmarks/door-transfer-results.json
 ```
 
 The build fetches pinned PDF.js, ONNX Runtime Web, and FloorPlanNet assets into `tools/.cache/` and writes `demo/evacuation-planner.html`. The generated app works offline. To use an installed Chrome executable for the tests, set `PLANNER_CHROME` to its path.

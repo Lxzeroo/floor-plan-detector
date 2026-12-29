@@ -1,0 +1,303 @@
+{
+  "match_radius_diagonal_fraction": 0.015,
+  "summary": [
+    {
+      "group": "historic door development",
+      "mode": "auto",
+      "kind": "door",
+      "tp": 13,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    {
+      "group": "historic door development",
+      "mode": "auto",
+      "kind": "window",
+      "tp": 22,
+      "fp": 2,
+      "fn": 2,
+      "precision": 0.9167,
+      "recall": 0.9167,
+      "f1": 0.9167
+    }
+  ],
+  "plans": [
+    {
+      "plan": "radford-29",
+      "group": "historic door development",
+      "mode": "auto",
+      "enhancement_used": true,
+      "classes": {
+        "door": {
+          "tp": 9,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "window": {
+          "tp": 10,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "predictions": [
+        {
+          "kind": "door",
+          "x": 583.4,
+          "y": 179.5,
+          "matched": true
+        },
+        {
+          "kind": "door",
+          "x": 549.8,
+          "y": 434.5,
+          "matched": true
+        },
+        {
+          "kind": "door",
+          "x": 158.6,
+          "y": 579.4,
+          "matched": true
+        },
+        {
+          "kind": "door",
+          "x": 499.3,
+          "y": 807.8,
+          "matched": true
+        },
+        {
+          "kind": "door",
+          "x": 283.6,
+          "y": 475.8,
+          "matched": true
+        },
+        {
+          "kind": "door",
+          "x": 367.2,
+          "y": 245.3,
+          "matched": true
+        },
+        {
+          "kind": "door",
+          "x": 373.3,
+          "y": 474.8,
+          "matched": true
+        },
+        {
+          "kind": "door",
+          "x": 329.5,
+          "y": 379.4,
+          "matched": true
+        },
+        {
+          "kind": "door",
+          "x": 328.9,
+          "y": 583.4,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 74.2,
+          "y": 440.1,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 722.2,
+          "y": 529.2,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 477.4,
+          "y": 179.7,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 305.2,
+          "y": 145.0,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 75.9,
+          "y": 638.4,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 71.8,
+          "y": 309.1,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 726.6,
+          "y": 265.7,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 728.3,
+          "y": 724.8,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 168.0,
+          "y": 819.8,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 641.3,
+          "y": 814.3,
+          "matched": true
+        }
+      ]
+    },
+    {
+      "plan": "radford-47",
+      "group": "historic door development",
+      "mode": "auto",
+      "enhancement_used": true,
+      "classes": {
+        "door": {
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "window": {
+          "tp": 12,
+          "fp": 2,
+          "fn": 2,
+          "precision": 0.8571,
+          "recall": 0.8571,
+          "f1": 0.8571
+        }
+      },
+      "predictions": [
+        {
+          "kind": "door",
+          "x": 305.5,
+          "y": 195.8,
+          "matched": true
+        },
+        {
+          "kind": "door",
+          "x": 102.5,
+          "y": 544.7,
+          "matched": true
+        },
+        {
+          "kind": "door",
+          "x": 102.5,
+          "y": 434.5,
+          "matched": true
+        },
+        {
+          "kind": "door",
+          "x": 522.8,
+          "y": 746.6,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 52.3,
+          "y": 490.9,
+          "matched": false
+        },
+        {
+          "kind": "window",
+          "x": 360.2,
+          "y": 831.7,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 438.3,
+          "y": 752.5,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 53.2,
+          "y": 665.5,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 129.7,
+          "y": 936.3,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 53.4,
+          "y": 277.1,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 52.6,
+          "y": 352.1,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 288.9,
+          "y": 936.8,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 697.6,
+          "y": 367.2,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 642.0,
+          "y": 198.8,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 210.1,
+          "y": 936.9,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 107.9,
+          "y": 198.3,
+          "matched": true
+        },
+        {
+          "kind": "window",
+          "x": 53.7,
+          "y": 820.8,
+          "matched": false
+        },
+        {
+          "kind": "window",
+          "x": 695.5,
+          "y": 663.4,
+          "matched": true
+        }
+      ]
+    }
+  ]
+}
